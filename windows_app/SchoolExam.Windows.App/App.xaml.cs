@@ -31,7 +31,7 @@ public partial class App : Application
             PageKey.Dashboard => new DashboardViewModel(api),
             PageKey.Classes => new ClassesViewModel(api),
             PageKey.Teachers => new TeachersViewModel(api),
-            PageKey.Exams => new ExamsViewModel(api, Confirm, PickFile),
+            PageKey.Exams => new ExamsViewModel(api, ConfirmAsync, PickFile),
             PageKey.Monitor => new MonitorViewModel(api, Shell),
             PageKey.Reports => new ReportsViewModel(api, SaveFile),
             PageKey.Grades => new GradesViewModel(api),
@@ -45,7 +45,7 @@ public partial class App : Application
         window.Show();
     }
 
-    private static bool Confirm(string title, string message)
+    private static async Task<bool> ConfirmAsync(string title, string message)
     {
         return MessageBox.Show(message, title, MessageBoxButton.OKCancel, MessageBoxImage.Question) == MessageBoxResult.OK;
     }
@@ -95,7 +95,7 @@ public partial class App : Application
         IsDarkTheme = dark;
         var uri = new Uri(dark ? "Themes/Dark.xaml" : "Themes/Light.xaml", UriKind.Relative);
         var dict = new ResourceDictionary { Source = uri };
-        Resources.MergedDictionaries[0] = dict;
+        Application.Current.Resources.MergedDictionaries[0] = dict;
     }
 
     protected override void OnExit(ExitEventArgs e)
