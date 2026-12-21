@@ -111,7 +111,7 @@ public class LoginViewModelTests
         var handler = new FakeServerHandler();
         var api = new ApiClient(new HttpClient(handler) { BaseAddress = new Uri("http://test/") });
         var main = new MainViewModel(api, new MonitorHubService(), k => throw new InvalidOperationException());
-        var vm = main.CreateLogin();
+        var vm = main.Login;
         vm.Username = "";
         vm.Password = "";
 
@@ -128,7 +128,7 @@ public class LoginViewModelTests
         handler.Map("/api/auth/login", new { message = "نام کاربری یا رمز عبور اشتباه است." }, HttpStatusCode.Forbidden);
         var api = new ApiClient(new HttpClient(handler) { BaseAddress = new Uri("http://test/") });
         var main = new MainViewModel(api, new MonitorHubService(), k => throw new InvalidOperationException());
-        var vm = main.CreateLogin();
+        var vm = main.Login;
         vm.Username = "admin";
         vm.Password = "bad";
 
@@ -150,7 +150,7 @@ public class LoginViewModelTests
         });
         var api = new ApiClient(new HttpClient(handler) { BaseAddress = new Uri("http://test/") });
         var main = new MainViewModel(api, new MonitorHubService(), k => throw new InvalidOperationException());
-        var vm = main.CreateLogin();
+        var vm = main.Login;
         vm.Username = "admin";
         vm.Password = "admin1234";
 
