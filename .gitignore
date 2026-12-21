@@ -1,0 +1,44 @@
+# .NET
+bin/
+obj/
+*.user
+*.suo
+publish/
+TestResults/
+*.db
+*.db-shm
+*.db-wal
+
+# Visual Studio
+.vs/
+.idea/
+
+# Flutter / Dart
+**/build/
+.dart_tool/
+.flutter-plugins*
+.pub-cache/
+.packages
+.pub/
+coverage/
+*.g.dart.lock
+
+# Node
+node_modules/
+
+# Runtime data
+data/
+backups/
+logs/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Secrets — هرگز کامیت نشود
+*.pfx
+*.jks
+*.keystore
+key.properties
+secrets/
+.env
