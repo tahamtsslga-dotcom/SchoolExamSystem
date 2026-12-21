@@ -32,7 +32,7 @@ public partial class App : Application
             PageKey.Classes => new ClassesViewModel(api),
             PageKey.Teachers => new TeachersViewModel(api),
             PageKey.Exams => new ExamsViewModel(api, Confirm, PickFile),
-            PageKey.Monitor => new MonitorViewModel(api, Main),
+            PageKey.Monitor => new MonitorViewModel(api, Shell),
             PageKey.Reports => new ReportsViewModel(api, SaveFile),
             PageKey.Grades => new GradesViewModel(api),
             PageKey.Settings => new SettingsViewModel(api),
