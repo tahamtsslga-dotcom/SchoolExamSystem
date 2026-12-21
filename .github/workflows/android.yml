@@ -1,0 +1,76 @@
+name: Android APK
+
+on:
+  push:
+    branches: [main]
+    paths: ["mobile_app/**", ".github/workflows/android.yml"]
+  workflow_dispatch:
+
+jobs:
+  build:
+    name: Build Release APK
+    runs-on: ubuntu-latest
+    outputs:
+      signed: ${{ steps.signcheck.outputs.signed }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Check signing secrets
+        id: signcheck
+        run: |
+          if [ -n "${{ secrets.ANDROID_KEYSTORE_BASE64 }}" ]; then
+            echo "signed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "signed=false" >> "$GITHUB_OUTPUT"
+            echo "::warning::امضای Keystore ارائه نشده — خروجی با کلید debug امضا می‌شود (امضای رسمی نیست)"
+          fi
+
+      # در صورت ارائه Keystore در Secrets، امضای رسمی اعمال می‌شود
+      - name: Apply release keystore from secrets
+        if: ${{ steps.signcheck.outputs.signed == 'true' }}
+        working-directory: mobile_app/android
+        run: |
+          echo "${{ secrets.ANDROID_KEYSTORE_BASE64 }}" | base64 -d > release.keystore
+          cat > key.properties << EOF
+          storeFile=release.keystore
+          storePassword=${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          keyAlias=${{ secrets.ANDROID_KEY_ALIAS }}
+          keyPassword=${{ secrets.ANDROID_KEY_PASSWORD }}
+          EOF
+
+      - name: Pub get
+        working-directory: mobile_app
+        run: flutter pub get
+
+      - name: Test
+        working-directory: mobile_app
+        run: flutter test
+
+      - name: Build APK (release)
+        working-directory: mobile_app
+        run: flutter build apk --release
+
+      - name: Rename artifact
+        run: |
+          VERSION=$(grep '^version:' mobile_app/pubspec.yaml | sed 's/version: //' | cut -d'+' -f1)
+          mkdir -p out
+          cp mobile_app/build/app/outputs/flutter-apk/app-release.apk "out/SchoolExam-Android-v${VERSION}.apk"
+          ls -la out/
+          # بررسی واقعی بودن فایل خروجی
+          test -s "out/SchoolExam-Android-v${VERSION}.apk" || { echo "APK خالی است"; exit 1; }
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android-apk
+          path: out/*.apk
+          if-no-files-found: error

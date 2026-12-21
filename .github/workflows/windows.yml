@@ -1,0 +1,70 @@
+name: Windows Build
+
+on:
+  push:
+    branches: [main]
+    paths: ["windows_app/**", "backend/**", ".github/workflows/windows.yml", "scripts/installer/**"]
+  workflow_dispatch:
+
+jobs:
+  build:
+    name: WPF EXE + Installer (x64 self-contained)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      # تست‌های منطق پنل — قبل از بیلد
+      - name: Run Windows Core tests
+        run: dotnet test windows_app/SchoolExam.Windows.Tests/SchoolExam.Windows.Tests.csproj -v q
+
+      # تست‌های بک‌اند روی ویندوز (همان نسخه‌ای که پنل میزبانی می‌کند)
+      - name: Run Backend tests
+        run: dotnet test backend/SchoolExam.slnx -v q
+
+      # انتشار تک‌فایل self-contained x64 — بدون نیاز به نصب SDK روی کامپیوتر کاربر
+      - name: Publish single-file EXE
+        run: dotnet publish windows_app/SchoolExam.Windows.App/SchoolExam.Windows.App.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true -o out/single
+
+      - name: Publish directory build (for installer)
+        run: dotnet publish windows_app/SchoolExam.Windows.App/SchoolExam.Windows.App.csproj -c Release -r win-x64 --self-contained true -o out/app
+
+      - name: Verify outputs
+        shell: pwsh
+        run: |
+          $exe = Get-ChildItem out/single/SchoolExam.exe
+          if (-not $exe -or $exe.Length -lt 10MB) { throw "EXE تک‌فایل نامعتبر است" }
+          if (-not (Test-Path out/app/SchoolExam.exe)) { throw "بیلد پوشه‌ای ناقص است" }
+          Write-Host "EXE size: $($exe.Length / 1MB) MB"
+
+      - name: Version
+        id: ver
+        shell: pwsh
+        run: |
+          $v = (Select-String -Path mobile_app/pubspec.yaml -Pattern '^version: (.+?)\+').Matches[0].Groups[1].Value
+          "version=$v" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+
+      # Installer با Inno Setup — Shortcut، Uninstall و اجرای پس از نصب
+      - name: Install Inno Setup
+        run: choco install innosetup -y --no-progress
+
+      - name: Build installer
+        shell: pwsh
+        run: |
+          & "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" /DAppVersion=${{ steps.ver.outputs.version }} scripts/installer/schoolexam.iss
+          Get-ChildItem scripts/installer/Output
+
+      - name: Rename installer
+        shell: pwsh
+        run: |
+          Move-Item "scripts/installer/Output/SchoolExam-Windows-Setup-${{ steps.ver.outputs.version }}.exe" "out/SchoolExam-Windows-Setup-${{ steps.ver.outputs.version }}.exe"
+          Move-Item "out/single/SchoolExam.exe" "out/SchoolExam-Windows-${{ steps.ver.outputs.version }}.exe"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-exe
+          path: out/SchoolExam-Windows-*.exe
+          if-no-files-found: error

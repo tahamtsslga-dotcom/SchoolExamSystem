@@ -1,0 +1,190 @@
+name: Release
+
+# انتشار نسخه: تگ بزنید (مثلاً v1.0.0) — تست‌ها اجرا، خروجی‌ها ساخته و Release منتشر می‌شود
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  tests:
+    name: Run all tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - name: Backend tests
+        run: dotnet test backend/SchoolExam.slnx -v q
+      - name: Windows core tests
+        run: dotnet test windows_app/SchoolExam.Windows.Tests/SchoolExam.Windows.Tests.csproj -v q
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - name: Flutter tests
+        working-directory: mobile_app
+        run: flutter pub get && flutter test
+
+  android:
+    name: Build Android APK
+    runs-on: ubuntu-latest
+    needs: tests
+    outputs:
+      signed: ${{ steps.signcheck.outputs.signed }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Check signing secrets
+        id: signcheck
+        run: |
+          if [ -n "${{ secrets.ANDROID_KEYSTORE_BASE64 }}" ]; then
+            echo "signed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "signed=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Apply release keystore from secrets
+        if: ${{ steps.signcheck.outputs.signed == 'true' }}
+        working-directory: mobile_app/android
+        run: |
+          echo "${{ secrets.ANDROID_KEYSTORE_BASE64 }}" | base64 -d > release.keystore
+          cat > key.properties << EOF
+          storeFile=release.keystore
+          storePassword=${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          keyAlias=${{ secrets.ANDROID_KEY_ALIAS }}
+          keyPassword=${{ secrets.ANDROID_KEY_PASSWORD }}
+          EOF
+
+      - name: Pub get + Test + Build
+        working-directory: mobile_app
+        run: |
+          flutter pub get
+          flutter test
+          flutter build apk --release
+
+      - name: Collect APK
+        run: |
+          mkdir -p out
+          cp mobile_app/build/app/outputs/flutter-apk/app-release.apk "out/SchoolExam-Android-${{ github.ref_name }}.apk"
+          test -s "out/SchoolExam-Android-${{ github.ref_name }}.apk" || { echo "APK نامعتبر"; exit 1; }
+          sha256sum "out/SchoolExam-Android-${{ github.ref_name }}.apk"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android-apk
+          path: out/*.apk
+          if-no-files-found: error
+
+  windows:
+    name: Build Windows EXE + Installer
+    runs-on: windows-latest
+    needs: tests
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Run Windows Core tests
+        run: dotnet test windows_app/SchoolExam.Windows.Tests/SchoolExam.Windows.Tests.csproj -v q
+      - name: Run Backend tests
+        run: dotnet test backend/SchoolExam.slnx -v q
+
+      - name: Publish single-file EXE
+        run: dotnet publish windows_app/SchoolExam.Windows.App/SchoolExam.Windows.App.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true -o out/single
+
+      - name: Publish directory build
+        run: dotnet publish windows_app/SchoolExam.Windows.App/SchoolExam.Windows.App.csproj -c Release -r win-x64 --self-contained true -o out/app
+
+      - name: Verify outputs
+        shell: pwsh
+        run: |
+          $exe = Get-ChildItem out/single/SchoolExam.exe
+          if (-not $exe -or $exe.Length -lt 10MB) { throw "EXE تک‌فایل نامعتبر است" }
+
+      - name: Install Inno Setup + build installer
+        shell: pwsh
+        run: |
+          choco install innosetup -y --no-progress
+          & "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" /DAppVersion=${{ github.ref_name }} scripts/installer/schoolexam.iss
+
+      - name: Collect outputs
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path final | Out-Null
+          Move-Item "out/single/SchoolExam.exe" "final/SchoolExam-Windows-${{ github.ref_name }}.exe"
+          Move-Item "scripts/installer/Output/SchoolExam-Windows-Setup-${{ github.ref_name }}.exe" "final/SchoolExam-Windows-Setup-${{ github.ref_name }}.exe"
+          Get-ChildItem final | ForEach-Object { Get-FileHash $_.FullName -Algorithm SHA256 | Format-List }
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-build
+          path: final/*.exe
+          if-no-files-found: error
+
+  release:
+    name: Create GitHub Release
+    runs-on: ubuntu-latest
+    needs: [android, windows]
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: android-apk
+          path: dist/
+      - uses: actions/download-artifact@v4
+        with:
+          name: windows-build
+          path: dist/
+
+      # فقط فایل‌هایی که واقعاً ساخته و اعتبارسنجی شده‌اند منتشر می‌شوند
+      - name: Validate files
+        run: |
+          ls -la dist/
+          test -s "dist/SchoolExam-Android-${{ github.ref_name }}.apk" || { echo "APK نیست"; exit 1; }
+          test -s "dist/SchoolExam-Windows-${{ github.ref_name }}.exe" || { echo "EXE نیست"; exit 1; }
+          test -s "dist/SchoolExam-Windows-Setup-${{ github.ref_name }}.exe" || { echo "Installer نیست"; exit 1; }
+
+      - name: Generate SHA256SUMS.txt
+        working-directory: dist
+        run: |
+          sha256sum "SchoolExam-Android-${{ github.ref_name }}.apk" \
+                    "SchoolExam-Windows-${{ github.ref_name }}.exe" \
+                    "SchoolExam-Windows-Setup-${{ github.ref_name }}.exe" > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+
+      # توضیحات انتشار به فارسی و انگلیسی — وضعیت امضا صادقانه اعلام می‌شود
+      - name: Generate release notes
+        id: notes
+        run: python3 scripts/release_notes.py "${{ github.ref_name }}" "${{ needs.android.outputs.signed }}" > dist/RELEASE_NOTES.md
+
+      - name: Create Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.ref_name }}
+          name: SchoolExamSystem ${{ github.ref_name }}
+          body_path: dist/RELEASE_NOTES.md
+          draft: false
+          prerelease: false
+          files: |
+            dist/SchoolExam-Android-${{ github.ref_name }}.apk
+            dist/SchoolExam-Windows-${{ github.ref_name }}.exe
+            dist/SchoolExam-Windows-Setup-${{ github.ref_name }}.exe
+            dist/SHA256SUMS.txt
