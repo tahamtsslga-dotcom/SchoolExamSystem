@@ -1,0 +1,6 @@
+<Solution>
+  <Project Path="SchoolExam.Api/SchoolExam.Api.csproj" />
+  <Project Path="SchoolExam.Core/SchoolExam.Core.csproj" />
+  <Project Path="SchoolExam.Infrastructure/SchoolExam.Infrastructure.csproj" />
+  <Project Path="SchoolExam.Tests/SchoolExam.Tests.csproj" />
+</Solution>
