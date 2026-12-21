@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <LangVersion>latest</LangVersion>
+    <ApplicationIcon>Assets\app.ico</ApplicationIcon>
+    <AssemblyName>SchoolExam</AssemblyName>
+    <RootNamespace>SchoolExam.App</RootNamespace>
+    <!-- خروجی تک‌فایل در CI تولید می‌شود؛ اینجا تنظیمات پیش‌فرض کافی است -->
+    <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Resource Include="Assets\Fonts\*.ttf" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\SchoolExam.Windows.Core\SchoolExam.Windows.Core.csproj" />
+    <!-- میزبانی درون‌فرآیندی سرور ASP.NET Core داخل پنل -->
+    <ProjectReference Include="..\..\backend\SchoolExam.Api\SchoolExam.Api.csproj" />
+  </ItemGroup>
+
+</Project>

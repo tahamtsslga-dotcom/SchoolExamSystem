@@ -1,0 +1,106 @@
+using System.IO;
+using System.Windows;
+using Microsoft.Extensions.Hosting;
+using Panel.Core;
+using Panel.Core.ViewModels;
+using SchoolExam.Api.Startup;
+
+namespace SchoolExam.App;
+
+// نقطه ورود پنل — سرور ASP.NET Core درون همین فرآیند اجرا می‌شود
+public partial class App : Application
+{
+    private IHost? _serverHost;
+
+    public static MainViewModel Main { get; private set; } = null!;
+    public static bool IsDarkTheme { get; private set; }
+
+    protected override void OnStartup(StartupEventArgs e)
+    {
+        base.OnStartup(e);
+
+        // ۱) راه‌اندازی سرور درون‌فرآیندی روی شبکه داخلی
+        StartServer();
+
+        // ۲) کلاینت پنل به همان سرور وصل می‌شود (مسیر یکسان با موبایل)
+        var api = ApiClient.Create("http://127.0.0.1:5000");
+        var hub = new MonitorHubService();
+
+        Main = new MainViewModel(api, hub, key => key switch
+        {
+            PageKey.Dashboard => new DashboardViewModel(api),
+            PageKey.Classes => new ClassesViewModel(api),
+            PageKey.Teachers => new TeachersViewModel(api),
+            PageKey.Exams => new ExamsViewModel(api, Confirm, PickFile),
+            PageKey.Monitor => new MonitorViewModel(api, Main),
+            PageKey.Reports => new ReportsViewModel(api, SaveFile),
+            PageKey.Grades => new GradesViewModel(api),
+            PageKey.Settings => new SettingsViewModel(api),
+            PageKey.Backup => new BackupViewModel(api),
+            _ => throw new ArgumentOutOfRangeException(nameof(key))
+        });
+
+        var window = new MainWindow();
+        MainWindow = window;
+        window.Show();
+    }
+
+    private static bool Confirm(string title, string message)
+    {
+        return MessageBox.Show(message, title, MessageBoxButton.OKCancel, MessageBoxImage.Question) == MessageBoxResult.OK;
+    }
+
+    private static string? PickFile(string filter)
+    {
+        var dlg = new Microsoft.Win32.OpenFileDialog { Filter = filter + "|همه فایل‌ها|*.*" };
+        return dlg.ShowDialog() == true ? dlg.FileName : null;
+    }
+
+    private static string? SaveFile(string title, string suggestedName, string? filter)
+    {
+        var dlg = new Microsoft.Win32.SaveFileDialog
+        {
+            Title = title,
+            FileName = suggestedName,
+            Filter = filter ?? "همه فایل‌ها|*.*"
+        };
+        return dlg.ShowDialog() == true ? dlg.FileName : null;
+    }
+
+    private void StartServer()
+    {
+        try
+        {
+            _serverHost = ServerHostFactory.CreateHost(urls: "http://0.0.0.0:5000");
+            _ = System.Threading.Tasks.Task.Run(() =>
+            {
+                try { _serverHost.Start(); }
+                catch (Exception ex)
+                {
+                    MessageBox.Show("راه‌اندازی سرور ناموفق بود:\n" + ex.Message +
+                        "\nاحتمالاً پورت 5000 اشغال است. آن را در Task Manager خالی کنید و برنامه را دوباره اجرا کنید.",
+                        "SchoolExamSystem", MessageBoxButton.OK, MessageBoxImage.Warning);
+                }
+            });
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show("خطا در آماده‌سازی سرور: " + ex.Message, "SchoolExamSystem",
+                MessageBoxButton.OK, MessageBoxImage.Error);
+        }
+    }
+
+    public static void SwitchTheme(bool dark)
+    {
+        IsDarkTheme = dark;
+        var uri = new Uri(dark ? "Themes/Dark.xaml" : "Themes/Light.xaml", UriKind.Relative);
+        var dict = new ResourceDictionary { Source = uri };
+        Resources.MergedDictionaries[0] = dict;
+    }
+
+    protected override void OnExit(ExitEventArgs e)
+    {
+        try { _serverHost?.StopAsync(TimeSpan.FromSeconds(3)).Wait(TimeSpan.FromSeconds(5)); } catch { }
+        base.OnExit(e);
+    }
+}

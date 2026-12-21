@@ -1,0 +1,124 @@
+<Window x:Class="SchoolExam.App.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:core="clr-namespace:Panel.Core;assembly=SchoolExam.Windows.Core"
+        xmlns:vm="clr-namespace:Panel.Core.ViewModels;assembly=SchoolExam.Windows.Core"
+        xmlns:views="clr-namespace:SchoolExam.App.Views"
+        Title="SchoolExamSystem — سامانه مدیریت و نظارت بر آزمون"
+        Width="1280" Height="800" MinWidth="1000" MinHeight="640"
+        FlowDirection="RightToLeft"
+        WindowStartupLocation="CenterScreen">
+
+    <Window.Resources>
+        <!-- نگاشت ViewModel به View -->
+        <DataTemplate DataType="{x:Type vm:DashboardViewModel}">
+            <views:DashboardView />
+        </DataTemplate>
+        <DataTemplate DataType="{x:Type vm:ClassesViewModel}">
+            <views:ClassesView />
+        </DataTemplate>
+        <DataTemplate DataType="{x:Type vm:TeachersViewModel}">
+            <views:TeachersView />
+        </DataTemplate>
+        <DataTemplate DataType="{x:Type vm:ExamsViewModel}">
+            <views:ExamsView />
+        </DataTemplate>
+        <DataTemplate DataType="{x:Type vm:MonitorViewModel}">
+            <views:MonitorView />
+        </DataTemplate>
+        <DataTemplate DataType="{x:Type vm:ReportsViewModel}">
+            <views:ReportsView />
+        </DataTemplate>
+        <DataTemplate DataType="{x:Type vm:GradesViewModel}">
+            <views:GradesView />
+        </DataTemplate>
+        <DataTemplate DataType="{x:Type vm:SettingsViewModel}">
+            <views:SettingsView />
+        </DataTemplate>
+        <DataTemplate DataType="{x:Type vm:BackupViewModel}">
+            <views:BackupView />
+        </DataTemplate>
+    </Window.Resources>
+
+    <Grid>
+        <!-- ===== صفحه ورود ===== -->
+        <Border x:Name="LoginOverlay" Background="{DynamicResource SidebarBrush}" Visibility="Visible">
+            <Border x:Name="LoginCard" Style="{StaticResource Card}" Width="420" Height="Auto"
+                    VerticalAlignment="Center" HorizontalAlignment="Center" Padding="30,34">
+                <StackPanel>
+                    <TextBlock Text="SchoolExamSystem" FontSize="24" FontWeight="Bold"
+                               Foreground="{DynamicResource TextBrush}" HorizontalAlignment="Center" />
+                    <TextBlock Text="ورود مدیر / معلم" FontSize="14" Foreground="{DynamicResource TextSecondaryBrush}"
+                               HorizontalAlignment="Center" Margin="0,6,0,22" />
+                    <TextBlock Text="نام کاربری" Style="{StaticResource MutedText}" />
+                    <TextBox x:Name="UserBox" Text="{Binding Login.Username}" Height="38" />
+                    <TextBlock Text="رمز عبور" Style="{StaticResource MutedText}" Margin="0,10,0,0" />
+                    <PasswordBox x:Name="PassBox" Style="{StaticResource PasswordStyle}" Height="38" />
+                    <Button x:Name="LoginButton" Content="ورود" Height="42" Margin="0,18,0,0"
+                            Click="OnLoginClick" />
+                    <TextBlock x:Name="LoginError" Text="{Binding Login.Error}" Foreground="{DynamicResource DangerBrush}"
+                               Margin="0,10,0,0" TextWrapping="Wrap" />
+                    <TextBlock Text="حساب اولیه: admin / admin1234 — پس از ورود رمز را تغییر دهید."
+                               Style="{StaticResource MutedText}" Margin="0,16,0,0" TextWrapping="Wrap" />
+                </StackPanel>
+            </Border>
+        </Border>
+
+        <!-- ===== بدنه اصلی ===== -->
+        <Grid x:Name="MainLayout" Visibility="Collapsed">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="230" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+
+            <!-- سایدبار -->
+            <Border Grid.Column="0" Background="{DynamicResource SidebarBrush}">
+                <DockPanel>
+                    <StackPanel DockPanel.Dock="Top" Margin="0,18,0,10">
+                        <TextBlock Text="SchoolExam" FontSize="21" FontWeight="Bold" Foreground="White"
+                                   HorizontalAlignment="Center" />
+                        <TextBlock Text="پنل مدیریت آزمون" FontSize="12" Foreground="{DynamicResource SidebarTextBrush}"
+                                   HorizontalAlignment="Center" Margin="0,3,0,0" />
+                    </StackPanel>
+
+                    <StackPanel DockPanel.Dock="Bottom" Margin="0,0,0,14">
+                        <TextBlock Text="{Binding HubState}" FontSize="12" Foreground="{DynamicResource SidebarTextBrush}"
+                                   HorizontalAlignment="Center" Margin="0,4" />
+                        <TextBlock Text="{Binding TeacherName}" FontSize="13" Foreground="White"
+                                   HorizontalAlignment="Center" Margin="0,2" />
+                        <Button Content="تغییر تم روشن/تیره" Style="{StaticResource GhostButton}" Foreground="{DynamicResource SidebarTextBrush}"
+                                Margin="18,8,18,0" Click="OnToggleTheme" />
+                        <Button Content="خروج از حساب" Style="{StaticResource GhostButton}" Foreground="{DynamicResource SidebarTextBrush}"
+                                Margin="18,4,18,0" Click="OnLogout" />
+                    </StackPanel>
+
+                    <StackPanel Margin="0,8,0,0">
+                        <RadioButton Style="{StaticResource NavItem}" GroupName="nav" Content="▦  داشبورد"
+                                     Command="{Binding NavigateCommand}" CommandParameter="{x:Static vm:PageKey.Dashboard}" IsChecked="True" />
+                        <RadioButton Style="{StaticResource NavItem}" GroupName="nav" Content="▧  کلاس‌ها"
+                                     Command="{Binding NavigateCommand}" CommandParameter="{x:Static vm:PageKey.Classes}" />
+                        <RadioButton Style="{StaticResource NavItem}" GroupName="nav" Content="☖  معلمان"
+                                     Command="{Binding NavigateCommand}" CommandParameter="{x:Static vm:PageKey.Teachers}" />
+                        <RadioButton Style="{StaticResource NavItem}" GroupName="nav" Content="✎  آزمون‌ها"
+                                     Command="{Binding NavigateCommand}" CommandParameter="{x:Static vm:PageKey.Exams}" />
+                        <RadioButton Style="{StaticResource NavItem}" GroupName="nav" Content="◉  نظارت زنده"
+                                     Command="{Binding NavigateCommand}" CommandParameter="{x:Static vm:PageKey.Monitor}" />
+                        <RadioButton Style="{StaticResource NavItem}" GroupName="nav" Content="☰  گزارش‌ها"
+                                     Command="{Binding NavigateCommand}" CommandParameter="{x:Static vm:PageKey.Reports}" />
+                        <RadioButton Style="{StaticResource NavItem}" GroupName="nav" Content="٧  نمرات"
+                                     Command="{Binding NavigateCommand}" CommandParameter="{x:Static vm:PageKey.Grades}" />
+                        <RadioButton Style="{StaticResource NavItem}" GroupName="nav" Content="⚙  تنظیمات"
+                                     Command="{Binding NavigateCommand}" CommandParameter="{x:Static vm:PageKey.Settings}" />
+                        <RadioButton Style="{StaticResource NavItem}" GroupName="nav" Content="⇪  پشتیبان‌گیری"
+                                     Command="{Binding NavigateCommand}" CommandParameter="{x:Static vm:PageKey.Backup}" />
+                    </StackPanel>
+                </DockPanel>
+            </Border>
+
+            <!-- محتوای صفحه -->
+            <Border Grid.Column="1" Padding="10">
+                <ContentControl x:Name="PageHost" Content="{Binding ActiveVm}" />
+            </Border>
+        </Grid>
+    </Grid>
+</Window>

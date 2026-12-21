@@ -1,0 +1,57 @@
+<UserControl x:Class="SchoolExam.App.Views.SettingsView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel MaxWidth="760" HorizontalAlignment="Right">
+            <Border Style="{StaticResource Card}">
+                <StackPanel>
+                    <TextBlock Text="تنظیمات شبکه و سرور" Style="{StaticResource SectionTitle}" />
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="160" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="44" />
+                            <RowDefinition Height="44" />
+                            <RowDefinition Height="44" />
+                            <RowDefinition Height="44" />
+                        </Grid.RowDefinitions>
+                        <TextBlock Grid.Row="0" Grid.Column="0" Text="IP سرور در شبکه" VerticalAlignment="Center" />
+                        <TextBlock Grid.Row="0" Grid.Column="1" Text="{Binding ServerIp}" FontWeight="Bold" VerticalAlignment="Center" />
+                        <TextBlock Grid.Row="1" Grid.Column="0" Text="پورت" VerticalAlignment="Center" />
+                        <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding Port}" FontWeight="Bold" VerticalAlignment="Center" />
+                        <TextBlock Grid.Row="2" Grid.Column="0" Text="آستانه تشخیص ساعت (ثانیه)" VerticalAlignment="Center" />
+                        <TextBox Grid.Row="2" Grid.Column="1" Text="{Binding ClockThresholdText}" VerticalAlignment="Center" />
+                        <TextBlock Grid.Row="3" Grid.Column="0" Text="مهلت ضربان (ثانیه)" VerticalAlignment="Center" />
+                        <TextBox Grid.Row="3" Grid.Column="1" Text="{Binding HeartbeatTimeoutText}" VerticalAlignment="Center" />
+                    </Grid>
+                    <Button Content="ذخیره تنظیمات" Command="{Binding SaveCommand}" HorizontalAlignment="Right" MinWidth="140" Margin="0,10" />
+                    <TextBlock Text="{Binding Message}" Style="{StaticResource MutedText}" />
+                </StackPanel>
+            </Border>
+
+            <Border Style="{StaticResource Card}">
+                <StackPanel>
+                    <TextBlock Text="آدرس اتصال گوشی‌ها" Style="{StaticResource SectionTitle}" />
+                    <TextBlock Text="این آدرس را به دانش‌آموزان بدهید (اپ موبایل → صفحه ورود → آدرس سرور):"
+                               Style="{StaticResource MutedText}" TextWrapping="Wrap" />
+                    <Border Background="{DynamicResource InputBgBrush}" CornerRadius="8" Padding="12" Margin="0,10">
+                        <TextBlock Text="{Binding ClientAddress}" FontSize="18" FontWeight="Bold"
+                                   Foreground="{DynamicResource AccentBrush}" />
+                    </Border>
+                    <TextBlock Text="گوشی‌ها باید به همان Wi-Fi/LAN کامپیوتر سرور متصل باشند. فایروال ویندوز باید پورت ۵۰۰۰ را روی شبکه خصوصی اجازه دهد."
+                               Style="{StaticResource MutedText}" TextWrapping="Wrap" />
+                </StackPanel>
+            </Border>
+
+            <Border Style="{StaticResource Card}">
+                <StackPanel>
+                    <TextBlock Text="امنیت" Style="{StaticResource SectionTitle}" />
+                    <TextBlock TextWrapping="Wrap" Style="{StaticResource MutedText}"
+                               Text="• تشخیص دستکاری ساعت دستگاه قطعی نیست؛ ناهنجاری‌ها فقط گزارش می‌شوند.&#x0a;• ترافیک شبکه در حالت LAN بدون رمزنگاری HTTPS است؛ برای محیط‌های حساس، استقرار با HTTPS داخلی توصیه می‌شود.&#x0a;• از رمز پیش‌فرض admin استفاده نکنید و فوراً آن را تغییر دهید." />
+                </StackPanel>
+            </Border>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

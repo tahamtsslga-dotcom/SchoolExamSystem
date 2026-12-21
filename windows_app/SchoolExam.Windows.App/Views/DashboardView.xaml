@@ -1,0 +1,59 @@
+<UserControl x:Class="SchoolExam.App.Views.DashboardView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel>
+            <TextBlock Text="داشبورد" Style="{StaticResource SectionTitle}" FontSize="22" />
+            <UniformGrid Columns="5" Rows="1">
+                <Border Style="{StaticResource Card}">
+                    <StackPanel>
+                        <TextBlock Text="کلاس‌ها" Style="{StaticResource MutedText}" />
+                        <TextBlock Text="{Binding ClassCount}" Style="{StaticResource StatValue}" Foreground="{DynamicResource AccentBrush}" />
+                    </StackPanel>
+                </Border>
+                <Border Style="{StaticResource Card}">
+                    <StackPanel>
+                        <TextBlock Text="دانش‌آموزان" Style="{StaticResource MutedText}" />
+                        <TextBlock Text="{Binding StudentCount}" Style="{StaticResource StatValue}" Foreground="{DynamicResource InfoBrush}" />
+                    </StackPanel>
+                </Border>
+                <Border Style="{StaticResource Card}">
+                    <StackPanel>
+                        <TextBlock Text="آزمون‌ها" Style="{StaticResource MutedText}" />
+                        <TextBlock Text="{Binding ExamCount}" Style="{StaticResource StatValue}" />
+                    </StackPanel>
+                </Border>
+                <Border Style="{StaticResource Card}">
+                    <StackPanel>
+                        <TextBlock Text="در حال اجرا" Style="{StaticResource MutedText}" />
+                        <TextBlock Text="{Binding ActiveExams}" Style="{StaticResource StatValue}" Foreground="{DynamicResource OkBrush}" />
+                    </StackPanel>
+                </Border>
+                <Border Style="{StaticResource Card}">
+                    <StackPanel>
+                        <TextBlock Text="نشست‌های امروز" Style="{StaticResource MutedText}" />
+                        <TextBlock Text="{Binding SessionsToday}" Style="{StaticResource StatValue}" Foreground="{DynamicResource WarnBrush}" />
+                    </StackPanel>
+                </Border>
+            </UniformGrid>
+
+            <Border Style="{StaticResource Card}">
+                <StackPanel>
+                    <Grid>
+                        <TextBlock Text="آزمون‌های اخیر" Style="{StaticResource SectionTitle}" HorizontalAlignment="Right" />
+                        <Button Content="به‌روزرسانی" Style="{StaticResource GhostButton}" HorizontalAlignment="Left"
+                                Command="{Binding LoadCommand}" />
+                    </Grid>
+                    <DataGrid ItemsSource="{Binding RecentExams}" MinHeight="120">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="عنوان" Binding="{Binding Title}" Width="*" />
+                            <DataGridTextColumn Header="کلاس" Binding="{Binding ClassName}" Width="120" />
+                            <DataGridTextColumn Header="وضعیت" Binding="{Binding Status}" Width="120" />
+                            <DataGridTextColumn Header="ایجاد" Binding="{Binding CreatedAt}" Width="160" />
+                        </DataGrid.Columns>
+                    </DataGrid>
+                </StackPanel>
+            </Border>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

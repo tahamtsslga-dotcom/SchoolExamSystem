@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.AspNetCore.Mvc;
 using SchoolExam.Core.Domain;
 using SchoolExam.Core.Dtos;
@@ -18,8 +19,13 @@ public static class CurrentUserExtensions
 public class AuthController : ControllerBase
 {
     private readonly IAuthService _auth;
+    private readonly SchoolExam.Infrastructure.Persistence.AppDbContext _users;
 
-    public AuthController(IAuthService auth) => _auth = auth;
+    public AuthController(IAuthService auth, SchoolExam.Infrastructure.Persistence.AppDbContext users)
+    {
+        _auth = auth;
+        _users = users;
+    }
 
     [HttpPost("login")]
     [AllowAnonymous]
@@ -35,6 +41,16 @@ public class AuthController : ControllerBase
     [Authorize(Roles = nameof(UserRole.Teacher))]
     public async Task<ActionResult<UserDto>> CreateTeacher([FromBody] CreateTeacherRequest req) =>
         Ok(await _auth.CreateTeacherAsync(req.FullName, req.Username, req.Password));
+
+    [HttpGet("teachers")]
+    [Authorize(Roles = nameof(UserRole.Teacher))]
+    public async Task<ActionResult<List<UserDto>>> GetTeachers()
+    {
+        var users = await _users.Users
+            .Where(u => u.Role == UserRole.Teacher && u.IsActive)
+            .OrderBy(u => u.FullName).ToListAsync();
+        return users.Select(UserDto.From).ToList();
+    }
 
     [HttpGet("me")]
     [Authorize]

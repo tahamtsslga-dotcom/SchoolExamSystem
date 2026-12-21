@@ -1,0 +1,5 @@
+<Solution>
+  <Project Path="SchoolExam.Windows.Core/SchoolExam.Windows.Core.csproj" />
+  <Project Path="SchoolExam.Windows.App/SchoolExam.Windows.App.csproj" />
+  <Project Path="SchoolExam.Windows.Tests/SchoolExam.Windows.Tests.csproj" />
+</Solution>

@@ -1,0 +1,115 @@
+<UserControl x:Class="SchoolExam.App.Views.ExamsView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Grid>
+        <!-- ===== سازنده آزمون ===== -->
+        <Border Style="{StaticResource Card}" Visibility="{Binding ShowBuilder, Converter={StaticResource BoolToVis}}">
+            <ScrollViewer VerticalScrollBarVisibility="Auto">
+                <StackPanel>
+                    <Grid>
+                        <TextBlock Text="ساخت آزمون جدید" Style="{StaticResource SectionTitle}" HorizontalAlignment="Right" />
+                        <Button Content="بستن" Style="{StaticResource GhostButton}" HorizontalAlignment="Left"
+                                Command="{Binding CancelBuilderCommand}" />
+                    </Grid>
+                    <TextBlock Text="عنوان آزمون" Style="{StaticResource MutedText}" />
+                    <TextBox Text="{Binding NewTitle}" Height="36" />
+                    <TextBlock Text="توضیحات" Style="{StaticResource MutedText}" Margin="0,8,0,0" />
+                    <TextBox Text="{Binding NewDescription}" Height="36" />
+                    <Grid Margin="0,8,0,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="220" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Grid.Column="0">
+                            <TextBlock Text="کلاس مقصد" Style="{StaticResource MutedText}" />
+                            <ComboBox ItemsSource="{Binding Classes}" SelectedItem="{Binding NewClass}"
+                                      DisplayMemberPath="Name" Height="36" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="1">
+                            <TextBlock Text="مدت آزمون (دقیقه)" Style="{StaticResource MutedText}" />
+                            <TextBox Text="{Binding NewDurationText}" Height="36" />
+                        </StackPanel>
+                    </Grid>
+
+                    <TextBlock Text="سوالات — برای هر سوال متن بنویسید یا تصویر/PDF پیوست کنید" Style="{StaticResource MutedText}" Margin="0,10,0,0" />
+                    <ItemsControl ItemsSource="{Binding Questions}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Border BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="1" CornerRadius="10" Padding="10" Margin="0,4">
+                                    <StackPanel>
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="34" />
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="110" />
+                                            </Grid.ColumnDefinitions>
+                                            <TextBlock Text="{Binding Order, Mode=OneWay}" FontSize="15" FontWeight="Bold"
+                                                       Foreground="{DynamicResource AccentBrush}" VerticalAlignment="Center"
+                                                       Text="{Binding RelativeSource={RelativeSource PreviousData}, Path=., StringFormat='{}{0}'}" Visibility="Collapsed" />
+                                            <TextBlock Grid.Column="0" Text="•" FontSize="20" Foreground="{DynamicResource AccentBrush}" VerticalAlignment="Center" />
+                                            <TextBox Grid.Column="1" Text="{Binding Text}" Height="34" VerticalContentAlignment="Center" />
+                                            <TextBox Grid.Column="2" Text="{Binding Score, UpdateSourceTrigger=PropertyChanged}" Height="34" ToolTip="نمره سوال" />
+                                        </Grid>
+                                        <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
+                                            <Button Content="پیوست تصویر" Style="{StaticResource GhostButton}"
+                                                    Command="{Binding DataContext.AttachImageCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                                    CommandParameter="{Binding}" />
+                                            <Button Content="پیوست PDF" Style="{StaticResource GhostButton}"
+                                                    Command="{Binding DataContext.AttachPdfCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                                    CommandParameter="{Binding}" />
+                                            <TextBlock Text="{Binding ImageFileName}" Style="{StaticResource MutedText}" VerticalAlignment="Center" Margin="6,0" />
+                                            <TextBlock Text="{Binding PdfFileName}" Style="{StaticResource MutedText}" VerticalAlignment="Center" />
+                                            <Button Content="حذف سوال" Style="{StaticResource DangerButton}"
+                                                    Command="{Binding DataContext.RemoveQuestionCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                                    CommandParameter="{Binding}" HorizontalAlignment="Right" Margin="10,0,0,0" />
+                                        </StackPanel>
+                                    </StackPanel>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+
+                    <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                        <Button Content="افزودن سوال" Style="{StaticResource GhostButton}" Command="{Binding AddQuestionCommand}" />
+                        <Button Content="ذخیره آزمون" Command="{Binding CreateCommand}" Height="40" MinWidth="140" />
+                    </StackPanel>
+                </StackPanel>
+            </ScrollViewer>
+        </Border>
+
+        <!-- ===== لیست آزمون‌ها ===== -->
+        <Border Style="{StaticResource Card}" Visibility="{Binding ShowBuilder, Converter={StaticResource InverseBoolToVis}}">
+            <DockPanel>
+                <TextBlock DockPanel.Dock="Top" Text="آزمون‌ها" Style="{StaticResource SectionTitle}" />
+                <StackPanel DockPanel.Dock="Top" Orientation="Horizontal">
+                    <Button Content="ساخت آزمون جدید" Command="{Binding OpenBuilderCommand}" Height="38" MinWidth="140" />
+                    <Button Content="به‌روزرسانی" Style="{StaticResource GhostButton}" Command="{Binding RefreshCommand}" />
+                    <TextBlock Text="{Binding Message}" Style="{StaticResource MutedText}" VerticalAlignment="Center" Margin="10,0" TextWrapping="Wrap" />
+                </StackPanel>
+                <DataGrid ItemsSource="{Binding Exams}" SelectedItem="{Binding SelectedExam}" MinHeight="240">
+                    <DataGrid.Columns>
+                        <DataGridTextColumn Header="عنوان" Binding="{Binding Title}" Width="*" />
+                        <DataGridTextColumn Header="کلاس" Binding="{Binding ClassName}" Width="110" />
+                        <DataGridTextColumn Header="مدت" Binding="{Binding DurationMinutes}" Width="60" />
+                        <DataGridTextColumn Header="سوالات" Binding="{Binding QuestionCount}" Width="60" />
+                        <DataGridTextColumn Header="وضعیت" Binding="{Binding StatusFa}" Width="100" />
+                        <DataGridTextColumn Header="زمان باقی‌مانده" Binding="{Binding RemainingFa}" Width="120" />
+                        <DataGridTemplateColumn Header="عملیات" Width="330">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate>
+                                    <StackPanel Orientation="Horizontal">
+                                        <Button Content="انتشار" Style="{StaticResource GhostButton}" Command="{Binding DataContext.PublishCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}" CommandParameter="{Binding}" IsEnabled="{Binding CanEdit}" />
+                                        <Button Content="شروع" Command="{Binding DataContext.StartCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}" CommandParameter="{Binding}" IsEnabled="{Binding CanStart}" />
+                                        <Button Content="پایان" Style="{StaticResource DangerButton}" Command="{Binding DataContext.StopCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}" CommandParameter="{Binding}" IsEnabled="{Binding CanStop}" />
+                                        <Button Content="نظارت" Command="{Binding DataContext.MonitorCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}" CommandParameter="{Binding}" IsEnabled="{Binding IsActive}" />
+                                        <Button Content="حذف" Style="{StaticResource GhostButton}" Command="{Binding DataContext.DeleteCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}" CommandParameter="{Binding}" IsEnabled="{Binding CanDelete}" />
+                                    </StackPanel>
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+                    </DataGrid.Columns>
+                </DataGrid>
+            </DockPanel>
+        </Border>
+    </Grid>
+</UserControl>

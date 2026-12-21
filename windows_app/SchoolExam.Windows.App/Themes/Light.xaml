@@ -1,0 +1,28 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <!-- پالت Light — رنگ‌های اصلی سامانه -->
+    <Color x:Key="AccentColor">#2563EB</Color>
+    <Color x:Key="AccentDarkColor">#1D4ED8</Color>
+    <SolidColorBrush x:Key="AccentBrush" Color="{StaticResource AccentColor}" />
+    <SolidColorBrush x:Key="AccentHoverBrush" Color="{StaticResource AccentDarkColor}" />
+
+    <SolidColorBrush x:Key="WindowBgBrush" Color="#F4F6FB" />
+    <SolidColorBrush x:Key="SidebarBrush" Color="#111A2E" />
+    <SolidColorBrush x:Key="SidebarTextBrush" Color="#C9D4EA" />
+    <SolidColorBrush x:Key="SidebarActiveBrush" Color="#1B2947" />
+    <SolidColorBrush x:Key="CardBrush" Color="#FFFFFF" />
+    <SolidColorBrush x:Key="CardBorderBrush" Color="#E3E8F0" />
+    <SolidColorBrush x:Key="TextBrush" Color="#1B2437" />
+    <SolidColorBrush x:Key="TextSecondaryBrush" Color="#64748B" />
+    <SolidColorBrush x:Key="InputBgBrush" Color="#FFFFFF" />
+    <SolidColorBrush x:Key="InputBorderBrush" Color="#CBD5E1" />
+    <SolidColorBrush x:Key="GridLineBrush" Color="#EEF1F6" />
+    <SolidColorBrush x:Key="RowAltBrush" Color="#F8FAFF" />
+
+    <!-- رنگ‌های وضعیت -->
+    <SolidColorBrush x:Key="OkBrush" Color="#16A34A" />
+    <SolidColorBrush x:Key="WarnBrush" Color="#D97706" />
+    <SolidColorBrush x:Key="DangerBrush" Color="#DC2626" />
+    <SolidColorBrush x:Key="InfoBrush" Color="#0284C7" />
+</ResourceDictionary>
