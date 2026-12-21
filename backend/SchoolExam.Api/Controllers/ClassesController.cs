@@ -14,8 +14,13 @@ namespace SchoolExam.Api.Controllers;
 public class ClassesController : ControllerBase
 {
     private readonly AppDbContext _db;
+    private readonly IClassCodeService _codes;
 
-    public ClassesController(AppDbContext db) => _db = db;
+    public ClassesController(AppDbContext db, IClassCodeService codes)
+    {
+        _db = db;
+        _codes = codes;
+    }
 
     [HttpGet]
     public async Task<ActionResult<List<ClassDto>>> Get()
@@ -96,30 +101,17 @@ public class ClassesController : ControllerBase
         _db.Questions.RemoveRange(_db.Questions.Where(q => examIds.Contains(q.ExamId)));
         _db.Exams.RemoveRange(_db.Exams.Where(e => e.ClassId == id));
         _db.Enrollments.RemoveRange(_db.Enrollments.Where(e => e.ClassId == id));
+        _db.ClassCodes.RemoveRange(_db.ClassCodes.Where(cc => cc.ClassId == id));
         _db.Classrooms.Remove(c);
         await _db.SaveChangesAsync();
         return NoContent();
     }
 
-    // عضویت دانش‌آموز با کد + رمز کلاس
+    // عضویت دانش‌آموز — با «کد اصلی کلاس + رمز کلاس» یا «رمز ورود اختصاصی» (چند رمز برای هر کلاس)
     [HttpPost("join")]
     [Authorize(Roles = nameof(UserRole.Student))]
-    public async Task<ActionResult<ClassDto>> Join([FromBody] JoinClassRequest req)
-    {
-        var c = await _db.Classrooms.FirstOrDefaultAsync(x => x.Code == req.Code.Trim().ToUpperInvariant())
-                ?? throw new NotFoundException("کلاسی با این کد پیدا نشد.");
-        if (!BCrypt.Net.BCrypt.Verify(req.Password, c.PasswordHash))
-            throw new ForbiddenException("رمز کلاس اشتباه است.");
-
-        var uid = this.UserId();
-        var exists = await _db.Enrollments.AnyAsync(e => e.ClassId == c.Id && e.StudentId == uid);
-        if (!exists)
-        {
-            _db.Enrollments.Add(new Enrollment { ClassId = c.Id, StudentId = uid });
-            await _db.SaveChangesAsync();
-        }
-        return Ok(ClassDto.From(c, 0, 0));
-    }
+    public async Task<ActionResult<ClassDto>> Join([FromBody] JoinClassRequest req) =>
+        Ok(await _codes.JoinAsync(this.UserId(), req.Code, req.Password));
 
     [HttpGet("{id:guid}/students")]
     [Authorize(Roles = nameof(UserRole.Teacher))]
@@ -142,6 +134,47 @@ public class ClassesController : ControllerBase
         if (e == null) throw new NotFoundException("این دانش‌آموز عضو کلاس نیست.");
         _db.Enrollments.Remove(e);
         await _db.SaveChangesAsync();
+        return NoContent();
+    }
+
+    // ===== رمزهای ورود کلاس — چند رمز برای هر کلاس =====
+
+    [HttpGet("{id:guid}/codes")]
+    [Authorize(Roles = nameof(UserRole.Teacher))]
+    public async Task<ActionResult<List<ClassCodeDto>>> Codes(Guid id) =>
+        Ok(await _codes.ListAsync(id, this.UserId()));
+
+    [HttpPost("{id:guid}/codes")]
+    [Authorize(Roles = nameof(UserRole.Teacher))]
+    public async Task<ActionResult<ClassCodeCreatedDto>> CreateCode(Guid id, [FromBody] CreateClassCodeRequest req) =>
+        Ok(await _codes.CreateAsync(id, this.UserId(), req));
+
+    [HttpPost("{id:guid}/codes/{codeId:guid}/reset-password")]
+    [Authorize(Roles = nameof(UserRole.Teacher))]
+    public async Task<ActionResult<ClassCodeCreatedDto>> ResetCodePassword(Guid id, Guid codeId, [FromBody] ResetClassCodePasswordRequest? req) =>
+        Ok(await _codes.ResetPasswordAsync(id, codeId, this.UserId(), req?.Password));
+
+    [HttpPost("{id:guid}/codes/{codeId:guid}/revoke")]
+    [Authorize(Roles = nameof(UserRole.Teacher))]
+    public async Task<IActionResult> RevokeCode(Guid id, Guid codeId)
+    {
+        await _codes.SetActiveAsync(id, codeId, this.UserId(), false);
+        return NoContent();
+    }
+
+    [HttpPost("{id:guid}/codes/{codeId:guid}/enable")]
+    [Authorize(Roles = nameof(UserRole.Teacher))]
+    public async Task<IActionResult> EnableCode(Guid id, Guid codeId)
+    {
+        await _codes.SetActiveAsync(id, codeId, this.UserId(), true);
+        return NoContent();
+    }
+
+    [HttpDelete("{id:guid}/codes/{codeId:guid}")]
+    [Authorize(Roles = nameof(UserRole.Teacher))]
+    public async Task<IActionResult> DeleteCode(Guid id, Guid codeId)
+    {
+        await _codes.DeleteAsync(id, codeId, this.UserId());
         return NoContent();
     }
 

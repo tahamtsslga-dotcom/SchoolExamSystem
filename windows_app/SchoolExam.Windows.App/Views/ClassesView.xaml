@@ -22,7 +22,7 @@
                     <Button Content="حذف کلاس انتخاب‌شده" Style="{StaticResource DangerButton}"
                             Command="{Binding DeleteCommand}" />
                     <TextBlock Text="{Binding CodeHint}" Foreground="{DynamicResource InfoBrush}" Margin="4,8,4,0"
-                               FontWeight="Bold" FontSize="13" />
+                               FontWeight="Bold" FontSize="13" TextWrapping="Wrap" />
                     <TextBlock Text="{Binding Message}" Style="{StaticResource MutedText}" TextWrapping="Wrap" Margin="4,4" />
                 </StackPanel>
 
@@ -31,29 +31,104 @@
             </DockPanel>
         </Border>
 
-        <!-- ستون دانش‌آموزان کلاس -->
+        <!-- ستون دانش‌آموزان + رمزهای ورود -->
         <Border Grid.Column="1" Style="{StaticResource Card}" Margin="4,8,8,8">
-            <DockPanel>
-                <TextBlock DockPanel.Dock="Top" Text="دانش‌آموزان کلاس انتخاب‌شده" Style="{StaticResource SectionTitle}" />
-                <Button DockPanel.Dock="Top" Content="به‌روزرسانی" Style="{StaticResource GhostButton}"
-                        Command="{Binding RefreshCommand}" HorizontalAlignment="Right" Width="120" />
-                <DataGrid ItemsSource="{Binding Students}" MinHeight="200">
-                    <DataGrid.Columns>
-                        <DataGridTextColumn Header="نام و نام خانوادگی" Binding="{Binding FullName}" Width="*" />
-                        <DataGridTextColumn Header="نام کاربری" Binding="{Binding Username}" Width="160" />
-                        <DataGridTextColumn Header="تاریخ عضویت" Binding="{Binding JoinedAtUtc, StringFormat=yyyy/MM/dd}" Width="140" />
-                        <DataGridTemplateColumn Header="عملیات" Width="130">
-                            <DataGridTemplateColumn.CellTemplate>
-                                <DataTemplate>
-                                    <Button Content="حذف عضویت" Style="{StaticResource DangerButton}" Margin="2"
-                                            Command="{Binding DataContext.RemoveStudentCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}"
-                                            CommandParameter="{Binding Id}" />
-                                </DataTemplate>
-                            </DataGridTemplateColumn.CellTemplate>
-                        </DataGridTemplateColumn>
-                    </DataGrid.Columns>
-                </DataGrid>
-            </DockPanel>
+            <TabControl Background="Transparent" BorderThickness="0">
+                <TabItem Header="دانش‌آموزان">
+                    <DockPanel Margin="4,8,4,4">
+                        <DataGrid ItemsSource="{Binding Students}" MinHeight="200">
+                            <DataGrid.Columns>
+                                <DataGridTextColumn Header="نام و نام خانوادگی" Binding="{Binding FullName}" Width="*" />
+                                <DataGridTextColumn Header="نام کاربری" Binding="{Binding Username}" Width="160" />
+                                <DataGridTextColumn Header="تاریخ عضویت" Binding="{Binding JoinedAtUtc, StringFormat=yyyy/MM/dd}" Width="140" />
+                                <DataGridTemplateColumn Header="عملیات" Width="130">
+                                    <DataGridTemplateColumn.CellTemplate>
+                                        <DataTemplate>
+                                            <Button Content="حذف عضویت" Style="{StaticResource DangerButton}" Margin="2"
+                                                    Command="{Binding DataContext.RemoveStudentCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}"
+                                                    CommandParameter="{Binding Id}" />
+                                        </DataTemplate>
+                                    </DataGridTemplateColumn.CellTemplate>
+                                </DataGridTemplateColumn>
+                            </DataGrid.Columns>
+                        </DataGrid>
+                    </DockPanel>
+                </TabItem>
+
+                <!-- ===== رمزهای ورود — چند رمز برای هر کلاس ===== -->
+                <TabItem Header="رمزهای ورود">
+                    <DockPanel Margin="4,8,4,4">
+                        <StackPanel DockPanel.Dock="Top" Orientation="Horizontal">
+                            <Button Content="رمز ورود جدید" Command="{Binding OpenCodeBuilderCommand}" />
+                            <Button Content="کپی کد انتخاب‌شده" Style="{StaticResource GhostButton}"
+                                    Command="{Binding CopyCodeCommand}" />
+                            <Button Content="ریست رمز" Style="{StaticResource GhostButton}"
+                                    Command="{Binding ResetCodePasswordCommand}" ToolTip="رمز جدید تولید/ثبت می‌شود؛ یک‌بار نمایش داده می‌شود" />
+                            <Button Content="ابطال" Style="{StaticResource DangerButton}"
+                                    Command="{Binding RevokeCodeCommand}" />
+                            <Button Content="فعال‌سازی" Style="{StaticResource OkButton}"
+                                    Command="{Binding EnableCodeCommand}" />
+                            <Button Content="حذف" Style="{StaticResource GhostButton}"
+                                    Command="{Binding DeleteCodeCommand}" />
+                            <Button Content="ذخیره کارت‌ها (txt)" Style="{StaticResource GhostButton}"
+                                    Command="{Binding SaveCodeCardsCommand}" ToolTip="فایل متنی کد کلاس + همه رمزهای ورود برای چاپ یا ارسال" />
+                        </StackPanel>
+
+                        <!-- فرم ساخت رمز ورود جدید -->
+                        <Border DockPanel.Dock="Top" BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="1"
+                                CornerRadius="10" Padding="12" Margin="0,8,0,0"
+                                Visibility="{Binding ShowCodeBuilder, Converter={StaticResource BoolToVis}}">
+                            <StackPanel>
+                                <TextBlock Text="ساخت رمز ورود جدید" FontWeight="Bold" />
+                                <Grid Margin="0,6,0,0">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="150" />
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel Grid.Column="0">
+                                        <TextBlock Text="برچسب (اختیاری — مثلاً «پسران» یا «گروه ۲»)" Style="{StaticResource MutedText}" />
+                                        <TextBox Text="{Binding NewCodeLabel}" Height="34" />
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="1" Margin="8,0,0,0">
+                                        <TextBlock Text="رمز عبور (اختیاری — خالی یعنی ورود فقط با کد)" Style="{StaticResource MutedText}" />
+                                        <TextBox Text="{Binding NewCodePassword}" Height="34" />
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="2" Margin="8,0,0,0">
+                                        <TextBlock Text="سهمیه مصرف (۰=نامحدود)" Style="{StaticResource MutedText}" />
+                                        <TextBox Text="{Binding NewCodeMaxUsesText}" Height="34" />
+                                    </StackPanel>
+                                </Grid>
+                                <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                                    <Button Content="ساخت رمز" Command="{Binding CreateCodeCommand}" MinWidth="120" />
+                                    <Button Content="انصراف" Style="{StaticResource GhostButton}" Command="{Binding CancelCodeBuilderCommand}" />
+                                </StackPanel>
+                            </StackPanel>
+                        </Border>
+
+                        <TextBlock DockPanel.Dock="Top" Text="{Binding Message}" Style="{StaticResource MutedText}"
+                                   TextWrapping="Wrap" Margin="2,6,2,0" />
+
+                        <DataGrid ItemsSource="{Binding Codes}" SelectedItem="{Binding SelectedCode}" MinHeight="180">
+                            <DataGrid.Columns>
+                                <DataGridTextColumn Header="کد" Binding="{Binding Code}" Width="130">
+                                    <DataGridTextColumn.ElementStyle>
+                                        <Style TargetType="TextBlock">
+                                            <Setter Property="FontWeight" Value="Bold" />
+                                            <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
+                                        </Style>
+                                    </DataGridTextColumn.ElementStyle>
+                                </DataGridTextColumn>
+                                <DataGridTextColumn Header="برچسب" Binding="{Binding LabelFa}" Width="*" />
+                                <DataGridTextColumn Header="رمز عبور" Binding="{Binding PasswordFa}" Width="100" />
+                                <DataGridTextColumn Header="سهمیه" Binding="{Binding QuotaFa}" Width="100" />
+                                <DataGridTextColumn Header="وضعیت" Binding="{Binding StatusFa}" Width="90" />
+                                <DataGridTextColumn Header="تاریخ ساخت" Binding="{Binding CreatedAtFa}" Width="140" />
+                            </DataGrid.Columns>
+                        </DataGrid>
+                    </DockPanel>
+                </TabItem>
+            </TabControl>
         </Border>
     </Grid>
 </UserControl>

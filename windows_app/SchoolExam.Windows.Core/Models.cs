@@ -124,3 +124,30 @@ public static class EventTypeFa
 
     public static bool IsAlert(string type) => type is "AppExit" or "InternetLost" or "ScreenShareStopped" or "ClockAnomaly";
 }
+
+// سطر رمز ورود کلاس در پنل — بسته‌بندی DTO با نمایش فارسی
+public partial class ClassCodeRow : ObservableObject
+{
+    public Guid Id { get; set; }
+    public Guid ClassId { get; set; }
+    public string Code { get; set; } = "";
+    public string? Label { get; set; }
+    public bool HasPassword { get; set; }
+    public int MaxUses { get; set; }
+    public int UsedCount { get; set; }
+    public bool IsActive { get; set; }
+    public DateTime CreatedAtUtc { get; set; }
+
+    public string LabelFa => string.IsNullOrWhiteSpace(Label) ? "—" : Label!;
+    public string PasswordFa => HasPassword ? "دارد" : "بدون رمز";
+    public string QuotaFa => MaxUses == 0 ? "نامحدود" : $"{UsedCount}/{MaxUses}";
+    public string StatusFa => IsActive ? "فعال" : "ابطال‌شده";
+    public string CreatedAtFa => CreatedAtUtc.ToLocalTime().ToString("yyyy/MM/dd HH:mm");
+
+    public static ClassCodeRow From(SchoolExam.Core.Dtos.ClassCodeDto c) => new()
+    {
+        Id = c.Id, ClassId = c.ClassId, Code = c.Code, Label = c.Label,
+        HasPassword = c.HasPassword, MaxUses = c.MaxUses, UsedCount = c.UsedCount,
+        IsActive = c.IsActive, CreatedAtUtc = c.CreatedAtUtc
+    };
+}

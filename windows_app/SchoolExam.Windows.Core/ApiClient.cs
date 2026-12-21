@@ -94,6 +94,27 @@ public class ApiClient
     public async Task RemoveStudentAsync(Guid classId, Guid studentId) =>
         await SendAsync<object>(() => _http.DeleteAsync($"api/classes/{classId}/students/{studentId}"));
 
+    // ---------- رمزهای ورود کلاس ----------
+    public async Task<List<ClassCodeDto>> GetClassCodesAsync(Guid classId) =>
+        await SendAsync<List<ClassCodeDto>>(() => _http.GetAsync($"api/classes/{classId}/codes"));
+
+    public async Task<ClassCodeCreatedDto> CreateClassCodeAsync(Guid classId, string? label, string? password, int maxUses) =>
+        await SendAsync<ClassCodeCreatedDto>(() => _http.PostAsJsonAsync($"api/classes/{classId}/codes",
+            new { label, password, maxUses }, Json));
+
+    public async Task<ClassCodeCreatedDto> ResetClassCodePasswordAsync(Guid classId, Guid codeId, string? password) =>
+        await SendAsync<ClassCodeCreatedDto>(() => _http.PostAsJsonAsync($"api/classes/{classId}/codes/{codeId}/reset-password",
+            new { password }, Json));
+
+    public async Task RevokeClassCodeAsync(Guid classId, Guid codeId) =>
+        await SendAsync<object>(() => _http.PostAsync($"api/classes/{classId}/codes/{codeId}/revoke", null));
+
+    public async Task EnableClassCodeAsync(Guid classId, Guid codeId) =>
+        await SendAsync<object>(() => _http.PostAsync($"api/classes/{classId}/codes/{codeId}/enable", null));
+
+    public async Task DeleteClassCodeAsync(Guid classId, Guid codeId) =>
+        await SendAsync<object>(() => _http.DeleteAsync($"api/classes/{classId}/codes/{codeId}"));
+
     // ---------- آزمون‌ها ----------
     public async Task<List<ExamDto>> GetExamsAsync() =>
         await SendAsync<List<ExamDto>>(() => _http.GetAsync("api/exams"));

@@ -110,6 +110,21 @@ public class Grade : Entity
     public DateTime GradedAtUtc { get; set; } = DateTime.UtcNow;
 }
 
+// رمز ورود اختصاصی کلاس — معلم می‌تواند برای یک کلاس چندین رمز بسازد (مثلاً یک رمز برای هر گروه)
+// هر رمز: کد یکتای ۸ کاراکتری + رمز عبور اختصاصی اختیاری + سهمیه مصرف + قابلیت ابطال
+public class ClassCode : Entity
+{
+    public Guid ClassId { get; set; }
+    public string Code { get; set; } = default!;
+    public string? PasswordHash { get; set; }   // null = ورود بدون رمز، فقط با کد
+    public string? Label { get; set; }          // برچسب فارسی (مثلاً «پسران» یا «گروه ۲»)
+    public int MaxUses { get; set; }            // ۰ = نامحدود
+    public int UsedCount { get; set; }
+    public bool IsActive { get; set; } = true;
+    public Guid CreatedBy { get; set; }
+    public DateTime CreatedAtUtc { get; set; } = DateTime.UtcNow;
+}
+
 // تنظیمات سرور — key/value
 public class AppSetting : Entity
 {

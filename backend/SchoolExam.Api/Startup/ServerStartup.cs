@@ -37,6 +37,7 @@ public class ServerStartup
         services.AddScoped<IBackupService, BackupService>();
         services.AddScoped<ISettingsService, SettingsService>();
         services.AddScoped<IDashboardService, DashboardService>();
+        services.AddScoped<IClassCodeService, ClassCodeService>();
         services.AddHostedService<ExamExpirationWorker>();
 
         // CORS باز برای شبکه داخلی مدرسه (کلاینت‌ها از IPهای مختلف LAN وصل می‌شوند)

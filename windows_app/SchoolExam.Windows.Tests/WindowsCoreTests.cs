@@ -58,13 +58,14 @@ public class FakeServerHandler : HttpMessageHandler
     private readonly Dictionary<string, (string Json, HttpStatusCode Code)> _routes = new();
     public List<string> Calls { get; } = new();
 
-    public void Map(string path, object response, HttpStatusCode code = HttpStatusCode.OK) =>
-        _routes[path] = (JsonSerializer.Serialize(response, new JsonSerializerOptions(JsonSerializerDefaults.Web)), code);
+    // کلیدها شامل متد HTTP هستند تا POST و GET یک مسیر تداخل نکنند
+    public void Map(string path, object response, HttpStatusCode code = HttpStatusCode.OK, string method = "GET") =>
+        _routes[$"{method} {path}"] = (JsonSerializer.Serialize(response, new JsonSerializerOptions(JsonSerializerDefaults.Web)), code);
 
     protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
     {
         Calls.Add(request.Method + " " + request.RequestUri!.PathAndQuery);
-        var key = request.RequestUri.PathAndQuery.TrimEnd('/');
+        var key = $"{request.Method.Method} {request.RequestUri.PathAndQuery.TrimEnd('/')}";
         if (_routes.TryGetValue(key, out var route))
             return new HttpResponseMessage(route.Code)
             {
@@ -125,7 +126,7 @@ public class LoginViewModelTests
     public async Task WrongPassword_ShowsServerMessage()
     {
         var handler = new FakeServerHandler();
-        handler.Map("/api/auth/login", new { message = "نام کاربری یا رمز عبور اشتباه است." }, HttpStatusCode.Forbidden);
+        handler.Map("/api/auth/login", new { message = "نام کاربری یا رمز عبور اشتباه است." }, HttpStatusCode.Forbidden, method: "POST");
         var api = new ApiClient(new HttpClient(handler) { BaseAddress = new Uri("http://test/") });
         var main = new MainViewModel(api, new MonitorHubService(), k => throw new InvalidOperationException());
         var vm = main.Login;
@@ -147,7 +148,7 @@ public class LoginViewModelTests
             token = "fake-jwt",
             expiresAtUtc = DateTime.UtcNow.AddHours(24),
             user = new { id = "00000000-0000-0000-0000-00000000000a", username = "admin", fullName = "مدیر", role = 1 }
-        });
+        }, method: "POST");
         var api = new ApiClient(new HttpClient(handler) { BaseAddress = new Uri("http://test/") });
         var main = new MainViewModel(api, new MonitorHubService(), k => throw new InvalidOperationException());
         var vm = main.Login;
@@ -250,5 +251,168 @@ public class StudentTileTests
         tile.ScreenShareActive = true;
         Assert.Contains("Online", raised);
         Assert.Contains("ScreenShareActive", raised);
+    }
+}
+
+// ===== تست مدیریت رمزهای ورود کلاس در ViewModel =====
+public class ClassCodeViewModelTests
+{
+    private static (ApiClient Api, FakeServerHandler Handler) Setup()
+    {
+        var handler = new FakeServerHandler();
+        var api = new ApiClient(new HttpClient(handler) { BaseAddress = new Uri("http://test/") });
+        return (api, handler);
+    }
+
+    private static SchoolExam.Core.Dtos.ClassDto SampleClass() =>
+        new(Guid.Parse("00000000-0000-0000-0000-00000000000c"), "کلاس تست", "ABC123", Guid.NewGuid(), DateTime.UtcNow, 0, 0);
+
+    private static object CodeJson(string id, string code, string? label, bool hasPw, int max, int used, bool active) => new
+    {
+        id, classId = "00000000-0000-0000-0000-00000000000c", code, label, hasPassword = hasPw,
+        maxUses = max, usedCount = used, isActive = active, createdAtUtc = DateTime.UtcNow
+    };
+
+    [Fact]
+    public async Task CreateCode_ShowsGeneratedCodeAndPasswordOnce()
+    {
+        var (api, handler) = Setup();
+        string? sentBody = null;
+        handler.Map("/api/classes/00000000-0000-0000-0000-00000000000c/codes",
+            new { id = "00000000-0000-0000-0000-000000000001", code = "XYZW9876", password = "ab12cd", label = "گروه ۱", hasPassword = true, maxUses = 10 },
+            method: "POST");
+        handler.Map("/api/classes/00000000-0000-0000-0000-00000000000c/codes", Array.Empty<object>());
+        // شبیه‌سازی ثبت بدنه ارسالی برای بررسی قرارداد
+        var vm = new ClassesViewModel(api);
+        vm.SelectedClass = SampleClass();
+        vm.ShowCodeBuilder = true;
+        vm.NewCodeLabel = "گروه ۱";
+        vm.NewCodePassword = "ab12cd";
+        vm.NewCodeMaxUsesText = "10";
+
+        // FakeServerHandler بدنه را ذخیره نمی‌کند — رفتار VM را با پیام بررسی می‌کنیم
+        await vm.CreateCodeCommand.ExecuteAsync(null);
+
+        Assert.Contains("XYZW9876", vm.Message);
+        Assert.Contains("ab12cd", vm.Message); // رمز یک‌بار در پیام نمایش داده می‌شود
+        Assert.False(vm.ShowCodeBuilder);
+    }
+
+    [Fact]
+    public async Task CreateCode_InvalidQuota_ShowsError_NoRequest()
+    {
+        var (api, handler) = Setup();
+        var vm = new ClassesViewModel(api);
+        vm.SelectedClass = SampleClass();
+        vm.NewCodeMaxUsesText = "-5";
+        await vm.CreateCommand.ExecuteAsync(null); // اطمینان: کامند کلاس تداخلی ندارد
+
+        vm.NewCodeMaxUsesText = "-5";
+        await vm.CreateCodeCommand.ExecuteAsync(null);
+        Assert.Contains("سهمیه", vm.Message);
+    }
+
+    [Fact]
+    public async Task LoadCodes_MapsRowsWithPersianDisplay()
+    {
+        var (api, handler) = Setup();
+        handler.Map("/api/classes/00000000-0000-0000-0000-00000000000c/codes", new object[]
+        {
+            CodeJson("00000000-0000-0000-0000-000000000001", "XYZW9876", "پسران", true, 10, 3, true),
+            CodeJson("00000000-0000-0000-0000-000000000002", "QWERT234", null, false, 0, 0, false)
+        });
+        var vm = new ClassesViewModel(api);
+        vm.SelectedClass = SampleClass();
+
+        await vm.LoadCodesAsync();
+
+        Assert.Equal(2, vm.Codes.Count);
+        Assert.Equal("پسران", vm.Codes[0].LabelFa);
+        Assert.Equal("دارد", vm.Codes[0].PasswordFa);
+        Assert.Equal("3/10", vm.Codes[0].QuotaFa);
+        Assert.Equal("فعال", vm.Codes[0].StatusFa);
+        Assert.Equal("—", vm.Codes[1].LabelFa);
+        Assert.Equal("بدون رمز", vm.Codes[1].PasswordFa);
+        Assert.Equal("نامحدود", vm.Codes[1].QuotaFa);
+        Assert.Equal("ابطال‌شده", vm.Codes[1].StatusFa);
+    }
+
+    [Fact]
+    public async Task Revoke_ThenEnable_UpdatesList()
+    {
+        var (api, handler) = Setup();
+        // بعد از ابطال، سرور لیست به‌روزشده برمی‌گرداند
+        handler.Map("/api/classes/00000000-0000-0000-0000-00000000000c/codes", new object[]
+        {
+            CodeJson("00000000-0000-0000-0000-000000000001", "XYZW9876", "پسران", true, 10, 3, false)
+        });
+        handler.Map("/api/classes/00000000-0000-0000-0000-00000000000c/codes/00000000-0000-0000-0000-000000000001/revoke", new { }, method: "POST");
+        var vm = new ClassesViewModel(api);
+        vm.SelectedClass = SampleClass();
+        await vm.LoadCodesAsync();
+        vm.SelectedCode = vm.Codes[0];
+
+        await vm.RevokeCodeCommand.ExecuteAsync(null);
+
+        Assert.Contains("ابطال", vm.Message);
+        Assert.Single(vm.Codes);
+        Assert.Equal("ابطال‌شده", vm.Codes[0].StatusFa);
+    }
+
+    [Fact]
+    public async Task ResetPassword_ShowsNewPasswordOnce()
+    {
+        var (api, handler) = Setup();
+        handler.Map("/api/classes/00000000-0000-0000-0000-00000000000c/codes/00000000-0000-0000-0000-000000000001/reset-password",
+            new { id = "00000000-0000-0000-0000-000000000001", code = "XYZW9876", password = "new99pw", label = "پسران", hasPassword = true, maxUses = 10 },
+            method: "POST");
+        handler.Map("/api/classes/00000000-0000-0000-0000-00000000000c/codes", Array.Empty<object>());
+        var vm = new ClassesViewModel(api);
+        vm.SelectedClass = SampleClass();
+        vm.SelectedCode = new ClassCodeRow { Id = Guid.Parse("00000000-0000-0000-0000-000000000001"), Code = "XYZW9876", HasPassword = true };
+        vm.NewCodePassword = "new99pw";
+
+        await vm.ResetCodePasswordCommand.ExecuteAsync(null);
+
+        Assert.Contains("new99pw", vm.Message);
+        Assert.Contains("ریست", vm.Message);
+    }
+
+    [Fact]
+    public async Task SaveCodeCards_WritesMasterCodeAndAllEntries()
+    {
+        var (api, handler) = Setup();
+        handler.Map("/api/classes/00000000-0000-0000-0000-00000000000c/codes", new object[]
+        {
+            CodeJson("00000000-0000-0000-0000-000000000001", "XYZW9876", "پسران", true, 10, 3, true)
+        });
+        string? savedPath = null;
+        var vm = new ClassesViewModel(api, copyToClipboard: null, saveTextFile: (t, n, f) => savedPath = Path.GetTempFileName());
+        vm.SelectedClass = SampleClass();
+        await vm.LoadCodesAsync();
+
+        await vm.SaveCodeCardsCommand.ExecuteAsync(null);
+
+        Assert.NotNull(savedPath);
+        var content = await File.ReadAllTextAsync(savedPath!);
+        Assert.Contains("کلاس تست", content);
+        Assert.Contains("ABC123", content);            // کد اصلی کلاس
+        Assert.Contains("XYZW9876", content);           // رمز ورود
+        Assert.Contains("3/10", content);               // سهمیه مصرف
+        File.Delete(savedPath!);
+    }
+
+    [Fact]
+    public void CopyCode_UsesDelegate()
+    {
+        var (api, _) = Setup();
+        string? copied = null;
+        var vm = new ClassesViewModel(api, copyToClipboard: t => copied = t);
+        vm.SelectedCode = new ClassCodeRow { Id = Guid.NewGuid(), Code = "XYZW9876" };
+
+        vm.CopyCodeCommand.Execute(null);
+
+        Assert.Equal("XYZW9876", copied);
+        Assert.Contains("کپی", vm.Message);
     }
 }

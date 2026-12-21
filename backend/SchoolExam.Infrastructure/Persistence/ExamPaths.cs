@@ -51,6 +51,25 @@ public static class DbInitializer
         var creator = db.GetService<Microsoft.EntityFrameworkCore.Storage.IRelationalDatabaseCreator>();
         if (!await creator.HasTablesAsync())
             await creator.CreateTablesAsync();
+        // ارتقای امن از نسخه 1.0.0: جدول رمزهای ورود کلاس — اجرای idempotent است
+        // (در دیتابیس تازه CreateTablesAsync آن را ساخته و این دستور بی‌اثر می‌ماند)
+        await db.Database.ExecuteSqlRawAsync("""
+            CREATE TABLE IF NOT EXISTS ClassCodes (
+                Id TEXT NOT NULL CONSTRAINT PK_ClassCodes PRIMARY KEY,
+                ClassId TEXT NOT NULL,
+                Code TEXT NOT NULL,
+                PasswordHash TEXT NULL,
+                Label TEXT NULL,
+                MaxUses INTEGER NOT NULL DEFAULT 0,
+                UsedCount INTEGER NOT NULL DEFAULT 0,
+                IsActive INTEGER NOT NULL DEFAULT 1,
+                CreatedBy TEXT NOT NULL,
+                CreatedAtUtc TEXT NOT NULL,
+                CONSTRAINT FK_ClassCodes_Classrooms_ClassId FOREIGN KEY (ClassId) REFERENCES Classrooms (Id) ON DELETE RESTRICT
+            );
+            CREATE UNIQUE INDEX IF NOT EXISTS IX_ClassCodes_Code ON ClassCodes (Code);
+            CREATE INDEX IF NOT EXISTS IX_ClassCodes_ClassId ON ClassCodes (ClassId);
+            """);
         await SeedDefaultTeacherAsync(db);
     }
 

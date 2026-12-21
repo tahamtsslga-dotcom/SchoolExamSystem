@@ -29,7 +29,7 @@ public partial class App : Application
         Shell = new MainViewModel(api, hub, key => key switch
         {
             PageKey.Dashboard => new DashboardViewModel(api),
-            PageKey.Classes => new ClassesViewModel(api),
+            PageKey.Classes => new ClassesViewModel(api, CopyToClipboard, SaveTextFile),
             PageKey.Teachers => new TeachersViewModel(api),
             PageKey.Exams => new ExamsViewModel(api, ConfirmAsync, PickFile),
             PageKey.Monitor => new MonitorViewModel(api, Shell),
@@ -48,6 +48,17 @@ public partial class App : Application
     private static async Task<bool> ConfirmAsync(string title, string message)
     {
         return MessageBox.Show(message, title, MessageBoxButton.OKCancel, MessageBoxImage.Question) == MessageBoxResult.OK;
+    }
+
+    private static void CopyToClipboard(string text)
+    {
+        try { System.Windows.Clipboard.SetText(text); } catch { /* کلیپ‌بورد گاهی قفل است */ }
+    }
+
+    private static string? SaveTextFile(string title, string suggestedName, string? filter)
+    {
+        var dlg = new Microsoft.Win32.SaveFileDialog { Title = title, FileName = suggestedName, Filter = filter ?? "همه فایل‌ها|*.*" };
+        return dlg.ShowDialog() == true ? dlg.FileName : null;
     }
 
     private static string? PickFile(string filter)

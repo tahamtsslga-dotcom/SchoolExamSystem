@@ -8,6 +8,11 @@ using Xunit;
 
 namespace SchoolExam.Tests;
 
+// هر دو کلاس تست یکپارچه از یک Collection (و یک فکتوری) استفاده می‌کنند تا
+// متغیر محیطی SCHOOL_EXAM_DATA_DIR که global است بین اجرای موازی ریس نسازد
+[CollectionDefinition("api")]
+public class ApiCollection : ICollectionFixture<ApiFactory> { }
+
 // کارخانه سرور تست با دایرکتوری داده مجزا برای هر اجرا
 public class ApiFactory : WebApplicationFactory<Program>
 {
@@ -27,7 +32,8 @@ public class ApiFactory : WebApplicationFactory<Program>
 }
 
 // ===== تست یکپارچه کامل: از ثبت‌نام تا قفل آزمون =====
-public class EndToEndFlowTests : IClassFixture<ApiFactory>
+[Collection("api")]
+public class EndToEndFlowTests
 {
     private readonly ApiFactory _factory;
     private readonly HttpClient _client;
@@ -207,7 +213,9 @@ public class EndToEndFlowTests : IClassFixture<ApiFactory>
         var (otherToken, _) = await RegisterAndLoginStudent("std" + Guid.NewGuid().ToString("N")[..6]);
         var other = WithToken(_factory, otherToken);
         var foreignPaper = await other.GetAsync($"/api/exams/paper/{examId}");
-        Assert.Equal(HttpStatusCode.Forbidden, foreignPaper.StatusCode);
+        var wwwAuth = string.Join("; ", foreignPaper.Headers.WwwAuthenticate.Select(w => w.ToString()));
+        Assert.True(foreignPaper.StatusCode == HttpStatusCode.Forbidden,
+            $"foreignPaper: {(int)foreignPaper.StatusCode} www-auth: {wwwAuth}");
         var foreignStart = await other.PostAsJsonAsync($"/api/exams/{examId}/sessions/join", new { });
         Assert.True((int)foreignStart.StatusCode is 403 or 423);
     }

@@ -26,7 +26,13 @@ Base URL پیش‌فرض: `http://<server-ip>:5000`
 | POST | `/api/classes` | `{name, password}` → کد کلاس تولید می‌شود |
 | PUT | `/api/classes/{id}` | ویرایش نام/رمز |
 | DELETE | `/api/classes/{id}` | حذف کلاس |
-| POST | `/api/classes/join` | دانش‌آموز: `{code, password}` → عضویت |
+| POST | `/api/classes/join` | دانش‌آموز: `{code, password?}` → عضویت با «کد اصلی کلاس + رمز کلاس» یا «رمز ورود اختصاصی» |
+| GET | `/api/classes/{id}/codes` | فهرست رمزهای ورود کلاس |
+| POST | `/api/classes/{id}/codes` | ساخت رمز ورود: `{label?, password?, maxUses?}` → کد ۸ کاراکتری؛ **رمز فقط یک‌بار در پاسخ برمی‌گردد** |
+| POST | `/api/classes/{id}/codes/{codeId}/reset-password` | ریست/حذف رمز یک کد (`password: null` = حذف رمز) |
+| POST | `/api/classes/{id}/codes/{codeId}/revoke` | ابطال رمز ورود |
+| POST | `/api/classes/{id}/codes/{codeId}/enable` | فعال‌سازی مجدد |
+| DELETE | `/api/classes/{id}/codes/{codeId}` | حذف رمز ورود |
 | GET | `/api/classes/{id}/students` | لیست دانش‌آموزان کلاس |
 | DELETE | `/api/classes/{id}/students/{studentId}` | حذف عضویت |
 
@@ -43,6 +49,8 @@ Base URL پیش‌فرض: `http://<server-ip>:5000`
 | GET | `/api/exams/{id}/monitor` | معلم | وضعیت زنده همه دانش‌آموزان |
 | GET | `/api/exams/paper/{id}` | دانش‌آموز | برگه آزمون (سوالات + آدرس فایل‌ها) |
 | GET | `/api/exams/active` | دانش‌آموز | آزمون‌های فعال کلاس‌های او |
+
+> **سمنتیک عضویت (v1.1.0):** هر کلاس می‌تواند **چندین رمز ورود** داشته باشد؛ هر رمز یک کد یکتا، رمز عبور اختصاصی اختیاری، سهمیه مصرف (`maxUses`، صفر = نامحدود) و وضعیت فعال/ابطال دارد. عضویت جدید `usedCount` را زیاد می‌کند و پس از تکمیل سهمیه، کد رد می‌شود.
 
 ### نشست آزمون و رویدادها
 | متد | مسیر | نقش | توضیح |

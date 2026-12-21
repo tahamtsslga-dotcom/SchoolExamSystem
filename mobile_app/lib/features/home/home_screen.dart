@@ -149,10 +149,10 @@ class _ClassesTabState extends ConsumerState<_ClassesTab> {
           mainAxisSize: MainAxisSize.min,
           children: [
             TextField(controller: codeCtl, textCapitalization: TextCapitalization.characters,
-                decoration: const InputDecoration(hintText: 'کد کلاس (۶ حرف)')),
+                decoration: const InputDecoration(hintText: 'کد کلاس (۶ حرف) یا رمز ورود (۸ حرف)')),
             const SizedBox(height: 10),
             TextField(controller: passCtl, obscureText: true,
-                decoration: const InputDecoration(hintText: 'رمز کلاس')),
+                decoration: const InputDecoration(hintText: 'رمز (در صورت وجود)')),
           ],
         ),
         actions: [

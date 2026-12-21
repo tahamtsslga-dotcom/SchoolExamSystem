@@ -25,7 +25,7 @@ public record StudentDto(Guid Id, string FullName, string Username, DateTime Joi
 
 public record CreateClassRequest(string Name, string Password);
 public record UpdateClassRequest(string Name, string? Password);
-public record JoinClassRequest(string Code, string Password);
+public record JoinClassRequest(string Code, string? Password); // رمز برای کدهای رمزدار اجباری و بقیه اختیاری است
 
 // ===== آزمون =====
 public record QuestionInput(string? Text, Guid? ImageFileId, Guid? PdfFileId, decimal Score);
@@ -55,3 +55,18 @@ public record StudentMonitorDto(Guid StudentId, string FullName, string Status, 
 
 public record ExamMonitorDto(Guid ExamId, string Title, string Status, DateTime? EndAtUtc,
     DateTime ServerTimeUtc, int RemainingSeconds, List<StudentMonitorDto> Students);
+
+// ===== رمزهای ورود کلاس =====
+public record ClassCodeDto(Guid Id, Guid ClassId, string Code, string? Label, bool HasPassword,
+    int MaxUses, int UsedCount, bool IsActive, DateTime CreatedAtUtc)
+{
+    public static ClassCodeDto From(Core.Domain.ClassCode c) => new(c.Id, c.ClassId, c.Code, c.Label,
+        c.PasswordHash != null, c.MaxUses, c.UsedCount, c.IsActive, c.CreatedAtUtc);
+}
+
+public record CreateClassCodeRequest(string? Label, string? Password, int MaxUses);
+
+// رمز عبور فقط در لحظه ساخت/ریست یک‌بار به‌صورت متن ساده برگردانده می‌شود (ذخیره: BCrypt)
+public record ClassCodeCreatedDto(Guid Id, string Code, string? Password, string? Label, bool HasPassword, int MaxUses);
+
+public record ResetClassCodePasswordRequest(string? Password);

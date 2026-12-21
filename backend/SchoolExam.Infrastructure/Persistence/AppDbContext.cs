@@ -18,6 +18,7 @@ public class AppDbContext : DbContext
     public DbSet<ExamEvent> ExamEvents => Set<ExamEvent>();
     public DbSet<Grade> Grades => Set<Grade>();
     public DbSet<AppSetting> Settings => Set<AppSetting>();
+    public DbSet<ClassCode> ClassCodes => Set<ClassCode>();
 
     protected override void OnModelCreating(ModelBuilder mb)
     {
@@ -29,6 +30,8 @@ public class AppDbContext : DbContext
         mb.Entity<User>().HasIndex(u => u.Username).IsUnique();
         mb.Entity<Classroom>().HasIndex(c => c.Code).IsUnique();
         mb.Entity<AppSetting>().HasIndex(s => s.Key).IsUnique();
+        mb.Entity<ClassCode>().HasIndex(c => c.Code).IsUnique();
+        mb.Entity<ClassCode>().HasIndex(c => c.ClassId);
         mb.Entity<Enrollment>().HasIndex(e => new { e.ClassId, e.StudentId }).IsUnique();
         mb.Entity<ExamSession>().HasIndex(s => new { s.ExamId, s.StudentId }).IsUnique();
         mb.Entity<Grade>().HasIndex(g => new { g.ExamId, g.StudentId }).IsUnique();

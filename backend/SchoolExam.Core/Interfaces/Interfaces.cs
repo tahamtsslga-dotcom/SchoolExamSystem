@@ -86,3 +86,15 @@ public interface IDashboardService
 {
     Task<DashboardDto> GetDashboardAsync(Guid teacherId);
 }
+
+// ===== رمزهای ورود کلاس =====
+public interface IClassCodeService
+{
+    Task<List<ClassCodeDto>> ListAsync(Guid classId, Guid teacherId);
+    Task<ClassCodeCreatedDto> CreateAsync(Guid classId, Guid teacherId, CreateClassCodeRequest req);
+    Task<ClassCodeCreatedDto> ResetPasswordAsync(Guid classId, Guid codeId, Guid teacherId, string? password);
+    Task SetActiveAsync(Guid classId, Guid codeId, Guid teacherId, bool active);
+    Task DeleteAsync(Guid classId, Guid codeId, Guid teacherId);
+    // عضویت با کد اصلی کلاس یا رمز ورود اختصاصی
+    Task<ClassDto> JoinAsync(Guid studentId, string code, string password);
+}
