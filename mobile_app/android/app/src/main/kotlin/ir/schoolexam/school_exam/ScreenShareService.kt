@@ -13,6 +13,7 @@ import android.hardware.display.VirtualDisplay
 import android.media.ImageReader
 import android.media.projection.MediaProjection
 import android.media.projection.MediaProjectionManager
+import android.os.Build
 import android.os.Handler
 import android.os.HandlerThread
 import android.os.IBinder
@@ -20,9 +21,20 @@ import android.util.Base64
 import io.flutter.plugin.common.EventChannel
 import java.io.ByteArrayOutputStream
 
+// ===== Sink مشترک EventChannel =====
+// فریم‌ها و وضعیت اشتراک صفحه به Dart ارسال می‌شوند.
+// کلاس نام‌دار است چون نوع object ناشناس در مرز کلاس نرمالایز نمی‌شود.
+class FrameSink : EventChannel.StreamHandler {
+    @Volatile var sink: EventChannel.EventSink? = null
+    fun sendFrame(map: Map<String, Any?>) { sink?.success(map) }
+    fun sendStatus(status: String) { sink?.success(mapOf("status" to status)) }
+    override fun onListen(arguments: Any?, events: EventChannel.EventSink?) { sink = events }
+    override fun onCancel(arguments: Any?) { sink = null }
+}
+
 // ===== سرویس پیش‌زمینه اشتراک صفحه =====
-// مجوز رسمی MediaProjection گرفته شده است (diالوگ سیستمی اندروید).
-// فریم‌ها فقط در صورت تغییر محسوس و با فاصله حداقل ~۱٫۵ ثانیه ضبط و فشرده می‌شوند
+// مجوز رسمی MediaProjection گرفته شده است (دیالوگ سیستمی اندروید).
+// فریم‌ها فقط در صورت تغییر محسوس و با فاصله حداقل ~۱٫۵ ثانیه فشرده و ارسال می‌شوند
 // تا مصرف پهنای باند و CPU بهینه باشد (ارسال تصویر خام ممنوع).
 class ScreenShareService : Service() {
 
@@ -34,14 +46,7 @@ class ScreenShareService : Service() {
         private const val CAPTURE_INTERVAL_MS = 400L   // نرخ نمونه‌برداری؛ ارسال کمتر از این است
         private const val SEND_INTERVAL_MS = 1500L     // حداقل فاصله ارسال واقعی
 
-        // Sink مشترک EventChannel — فریم‌ها و وضعیت به Dart ارسال می‌شوند
-        val framesSink = object : EventChannel.StreamHandler {
-            @Volatile var sink: EventChannel.EventSink? = null
-            fun sendFrame(map: Map<String, Any?>) { sink?.success(map) }
-            fun sendStatus(status: String) { sink?.success(mapOf("status" to status)) }
-            override fun onListen(arguments: Any?, events: EventChannel.EventSink?) { sink = events }
-            override fun onCancel(arguments: Any?) { sink = null }
-        }
+        val framesSink = FrameSink()
     }
 
     private var projection: MediaProjection? = null
@@ -50,7 +55,7 @@ class ScreenShareService : Service() {
     private var captureThread: HandlerThread? = null
     private var captureHandler: Handler? = null
     private var lastSentAt = 0L
-    private var lastFrameHash = 0
+    private var lastFrameGeneration = 0
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -62,6 +67,10 @@ class ScreenShareService : Service() {
             stopSelf()
             return START_NOT_STICKY
         }
+
+        // thread جداگانه برای ضبط و فشرده‌سازی — رشته UI اشغال نمی‌شود
+        captureThread = HandlerThread("ScreenCapture").also { it.start() }
+        captureHandler = Handler(captureThread!!.looper)
 
         startForeground(NOTIF_ID, buildNotification())
 
@@ -89,15 +98,13 @@ class ScreenShareService : Service() {
             }
             val image = reader.acquireLatestImage() ?: return@setOnImageAvailableListener
             try {
-                val plane = image.planes[0]
-                val buffer = plane.buffer
+                val buffer = image.planes[0].buffer
                 val bitmap = Bitmap.createBitmap(image.width, image.height, Bitmap.Config.ARGB_8888)
                     .also { it.copyPixelsFromBuffer(buffer) }
 
                 // تغییر محسوس؟ — جلوگیری از ارسال تصویر ثابت و غیرضروری
-                val hash = bitmap.rowBytes * bitmap.height + (bitmap.generationId)
-                if (hash != lastFrameHash) {
-                    lastFrameHash = hash
+                if (bitmap.generationId != lastFrameGeneration) {
+                    lastFrameGeneration = bitmap.generationId
                     lastSentAt = now
                     sendFrame(bitmap)
                 }
@@ -115,10 +122,9 @@ class ScreenShareService : Service() {
             imageReader!!.surface, null, captureHandler
         )
 
-        // حلقه نمونه‌برداری
+        // حلقه نگه‌دارنده — ImageReader با رویداد فریم کار می‌کند
         captureHandler?.postDelayed(object : Runnable {
             override fun run() {
-                // ImageReader خودش با رویدادن فریم کار می‌کند؛ این حلقه فقط زنده نگه می‌دارد
                 captureHandler?.postDelayed(this, CAPTURE_INTERVAL_MS)
             }
         }, CAPTURE_INTERVAL_MS)
@@ -155,9 +161,9 @@ class ScreenShareService : Service() {
             )
         }
         val builder = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            android.app.Notification.Builder(this, CHANNEL_ID)
+            Notification.Builder(this, CHANNEL_ID)
         } else {
-            @Suppress("DEPRECATION") android.app.Notification.Builder(this)
+            @Suppress("DEPRECATION") Notification.Builder(this)
         }
         return builder
             .setContentTitle("اشتراک صفحه آزمون فعال است")

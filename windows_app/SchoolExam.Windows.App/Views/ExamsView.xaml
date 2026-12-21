@@ -43,9 +43,6 @@
                                                 <ColumnDefinition Width="*" />
                                                 <ColumnDefinition Width="110" />
                                             </Grid.ColumnDefinitions>
-                                            <TextBlock Text="{Binding Order, Mode=OneWay}" FontSize="15" FontWeight="Bold"
-                                                       Foreground="{DynamicResource AccentBrush}" VerticalAlignment="Center"
-                                                       Text="{Binding RelativeSource={RelativeSource PreviousData}, Path=., StringFormat='{}{0}'}" Visibility="Collapsed" />
                                             <TextBlock Grid.Column="0" Text="•" FontSize="20" Foreground="{DynamicResource AccentBrush}" VerticalAlignment="Center" />
                                             <TextBox Grid.Column="1" Text="{Binding Text}" Height="34" VerticalContentAlignment="Center" />
                                             <TextBox Grid.Column="2" Text="{Binding Score, UpdateSourceTrigger=PropertyChanged}" Height="34" ToolTip="نمره سوال" />
