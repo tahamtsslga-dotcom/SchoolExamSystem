@@ -13,8 +13,8 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
-        DataContext = App.Main;
-        App.Main.PropertyChanged += OnMainPropertyChanged;
+        DataContext = App.Shell;
+        App.Shell.PropertyChanged += OnMainPropertyChanged;
         SyncLoginVisibility();
     }
 
@@ -22,10 +22,10 @@ public partial class MainWindow : Window
     {
         if (e.PropertyName == nameof(MainViewModel.IsLoggedIn))
             SyncLoginVisibility();
-        if (e.PropertyName == nameof(MainViewModel.ActiveVm) && App.Main.ActiveVm is not null)
+        if (e.PropertyName == nameof(MainViewModel.ActiveVm) && App.Shell.ActiveVm is not null)
         {
-            OnPageLoaded(App.Main.ActiveVm);
-            HookMonitorRequest(App.Main.ActiveVm);
+            OnPageLoaded(App.Shell.ActiveVm);
+            HookMonitorRequest(App.Shell.ActiveVm);
         }
     }
 
@@ -43,15 +43,15 @@ public partial class MainWindow : Window
     {
         if (e.PropertyName == nameof(ExamsViewModel.MonitorRequest) && _examsVm?.MonitorRequest != null)
         {
-            App.Main.NavigateCommand.Execute(PageKey.Monitor);
+            App.Shell.NavigateCommand.Execute(PageKey.Monitor);
         }
     }
 
     private void SyncLoginVisibility()
     {
-        LoginOverlay.Visibility = App.Main.IsLoggedIn ? Visibility.Collapsed : Visibility.Visible;
-        MainLayout.Visibility = App.Main.IsLoggedIn ? Visibility.Visible : Visibility.Collapsed;
-        if (!App.Main.IsLoggedIn)
+        LoginOverlay.Visibility = App.Shell.IsLoggedIn ? Visibility.Collapsed : Visibility.Visible;
+        MainLayout.Visibility = App.Shell.IsLoggedIn ? Visibility.Visible : Visibility.Collapsed;
+        if (!App.Shell.IsLoggedIn)
         {
             // پس از خروج، فرم ورود آماده می‌شود
             UserBox.Text = "";
@@ -79,7 +79,7 @@ public partial class MainWindow : Window
 
     private void OnLoginClick(object sender, RoutedEventArgs e)
     {
-        var login = App.Main.Login;
+        var login = App.Shell.Login;
         login.Username = UserBox.Text;
         login.Password = PassBox.Password;
         _ = login.LoginCommand.ExecuteAsync(null);
@@ -92,8 +92,8 @@ public partial class MainWindow : Window
 
     private void OnLogout(object sender, RoutedEventArgs e)
     {
-        App.Main.IsLoggedIn = false;
-        App.Main.ActiveVm = null;
+        App.Shell.IsLoggedIn = false;
+        App.Shell.ActiveVm = null;
     }
 }
 

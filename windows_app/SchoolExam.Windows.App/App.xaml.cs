@@ -12,7 +12,7 @@ public partial class App : Application
 {
     private IHost? _serverHost;
 
-    public static MainViewModel Main { get; private set; } = null!;
+    public static MainViewModel Shell { get; private set; } = null!;
     public static bool IsDarkTheme { get; private set; }
 
     protected override void OnStartup(StartupEventArgs e)
@@ -26,7 +26,7 @@ public partial class App : Application
         var api = ApiClient.Create("http://127.0.0.1:5000");
         var hub = new MonitorHubService();
 
-        Main = new MainViewModel(api, hub, key => key switch
+        Shell = new MainViewModel(api, hub, key => key switch
         {
             PageKey.Dashboard => new DashboardViewModel(api),
             PageKey.Classes => new ClassesViewModel(api),
