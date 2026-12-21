@@ -97,30 +97,3 @@ public partial class MainWindow : Window
         App.Shell.ActiveVm = null;
     }
 }
-
-// تبدیل بایت‌های JPEG به ImageSource برای کاشی‌های مانیتورینگ
-public class BytesToImageConverter : System.Windows.Data.IValueConverter
-{
-    public object? Convert(object value, Type targetType, object parameter, System.Globalization.CultureInfo culture)
-    {
-        if (value is not byte[] bytes || bytes.Length == 0) return null;
-        try
-        {
-            var image = new BitmapImage();
-            using var ms = new MemoryStream(bytes);
-            image.BeginInit();
-            image.CacheOption = BitmapCacheOption.OnLoad;
-            image.StreamSource = ms;
-            image.EndInit();
-            image.Freeze(); // تردهای UI موازی امن می‌شوند
-            return image;
-        }
-        catch
-        {
-            return null;
-        }
-    }
-
-    public object ConvertBack(object value, Type targetType, object parameter, System.Globalization.CultureInfo culture)
-        => throw new NotSupportedException();
-}
