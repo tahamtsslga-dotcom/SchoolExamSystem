@@ -9,7 +9,7 @@ public class TunnelServiceTests
     {
         var t = TunnelService.MaskToken("cfut_Example0123456789abcdefghijTEST000000000000000fake");
         Assert.StartsWith("cfut_", t);
-        Assert.EndsWith("11af", t);
+        Assert.EndsWith("fake", t);
         Assert.Contains("…", t);
         Assert.True(t.Length < 20);
         Assert.Equal("", TunnelService.MaskToken(""));
