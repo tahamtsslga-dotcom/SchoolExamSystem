@@ -86,19 +86,19 @@ public partial class App : Application
             _ = System.Threading.Tasks.Task.Run(() =>
             {
                 try { _serverHost.Start(); }
-                catch (Exception ex)
-                {
-                    MessageBox.Show("راه‌اندازی سرور ناموفق بود:\n" + ex.Message +
-                        "\nاحتمالاً پورت 5000 اشغال است. آن را در Task Manager خالی کنید و برنامه را دوباره اجرا کنید.",
-                        "SchoolExamSystem", MessageBoxButton.OK, MessageBoxImage.Warning);
-                }
+                catch (Exception ex) { ShowServerStartError(ex); }
             });
         }
-        catch (Exception ex)
-        {
-            MessageBox.Show("خطا در آماده‌سازی سرور: " + ex.Message, "SchoolExamSystem",
-                MessageBoxButton.OK, MessageBoxImage.Error);
-        }
+        catch (Exception ex) { ShowServerStartError(ex); }
+    }
+
+    // v1.1.1: پیام دقیق بر اساس نوع خطا + ثبت لاگ کامل (نه hint عمومی پورت)
+    private static void ShowServerStartError(Exception ex)
+    {
+        var dataDir = SchoolExam.Infrastructure.Persistence.ExamPaths.GetDataDir();
+        var logPath = StartupErrorLog.Write(ex, dataDir);
+        var text = StartupError.Describe(ex, dataDir, logPath);
+        MessageBox.Show(text, "SchoolExamSystem", MessageBoxButton.OK, MessageBoxImage.Warning);
     }
 
     public static void SwitchTheme(bool dark)

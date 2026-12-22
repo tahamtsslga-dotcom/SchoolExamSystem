@@ -1,8 +1,10 @@
 ; =====================================================================
 ; SchoolExamSystem — Installer (Inno Setup)
-; ساخت در CI:  ISCC /DAppVersion=1.0.0 schoolexam.iss
-; دیتابیس و فایل‌ها در %ProgramData%\SchoolExamSystem ذخیره می‌شوند و
-; هنگام ارتقای نسخه دست‌نخورده می‌مانند.
+; ساخت در CI:  ISCC /DAppVersion=1.1.1 schoolexam.iss
+; از نسخهٔ 1.1.1 دیتابیس و فایل‌ها در %LocalAppData%\SchoolExamSystem\data
+; (کاربر جاری) نگهداری می‌شوند — همیشه قابل نوشتن، حتی بدون دسترسی مدیریتی.
+; دیتای نسخه‌های قدیمی در %ProgramData%\SchoolExamSystem به‌صورت خودکار
+; در اولین اجرا کپی می‌شود. هنگام ارتقا دست‌نخورده می‌ماند.
 ; =====================================================================
 
 #ifndef AppVersion
@@ -55,8 +57,10 @@ Name: "{autodesktop}\{#MyAppNameFa}"; Filename: "{app}\{#MyAppExe}"; Tasks: desk
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "Shortcutها:"
 
 [Run]
-; امکان اجرای سرور بلافاصله پس از نصب
-Filename: "{app}\{#MyAppExe}"; Description: "اجرای سامانه مدیریت آزمون"; Flags: postinstall nowait skipifsilent unchecked
+; اجرای پس از نصب با دسترسی «کاربر عادی» — نه دسترسی نصاب (admin).
+; اگر برنامه بار اول elevated اجرا شود، پوشهٔ داده با ACL مدیریتی ساخته می‌شود
+; و اجرای بعدی کاربر عادی با خطای readonly database روبه‌رو می‌شود.
+Filename: "{app}\{#MyAppExe}"; Description: "اجرای سامانه مدیریت آزمون"; Flags: postinstall nowait skipifsilent unchecked runasoriginaluser
 
 [UninstallDelete]
 ; پوشه‌های موقت برنامه — داده اصلی در ProgramData باقی می‌ماند تا در ارتقا حفظ شود
@@ -66,5 +70,5 @@ Type: filesandordirs; Name: "{app}"
 procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
 begin
   // داده‌ها (دیتابیس، فایل‌های آزمون، پشتیبان‌ها) عمداً حذف نمی‌شوند.
-  // مسیر: %ProgramData%\SchoolExamSystem\data
+  // مسیر فعلی: %LocalAppData%\SchoolExamSystem\data — مسیر قدیمی (v1.0.0 تا v1.1.0): %ProgramData%\SchoolExamSystem\data
 end;

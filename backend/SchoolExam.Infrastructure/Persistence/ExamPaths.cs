@@ -2,6 +2,7 @@ using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using SchoolExam.Core.Domain;
+using SchoolExam.Core.Interfaces;
 
 namespace SchoolExam.Infrastructure.Persistence;
 
@@ -17,11 +18,20 @@ public static class ExamPaths
 
         if (OperatingSystem.IsWindows())
         {
-            // روی ویندوز داده‌ها در ProgramData نگهداری می‌شوند تا بدون دسترسی مدیریتی قابل نوشتن باشند
-            var pd = Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData);
-            return Path.Combine(pd, "SchoolExamSystem", "data");
+            // v1.1.1: داده‌ها در LocalAppData «کاربر جاری» نگهداری می‌شوند — همیشه قابل نوشتن.
+            // (مسیر قبلی ProgramData بود؛ اگر برنامهٔ elevated بار اول آنجا را ساخته بود،
+            //  کاربر عادی اجازهٔ نوشتن دیتابیس را نداشت → خطای SQLite readonly)
+            var lad = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+            return Path.Combine(lad, "SchoolExamSystem", "data");
         }
         return Path.Combine(Directory.GetCurrentDirectory(), "data");
+    }
+
+    // مسیر قدیمی (نسخه‌های 1.0.0 تا 1.1.0 روی ویندوز) — فقط برای مهاجرت خودکار
+    public static string GetLegacyWindowsDataDir()
+    {
+        var pd = Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData);
+        return Path.Combine(pd, "SchoolExamSystem", "data");
     }
 
     public static string GetDbPath() => Path.Combine(GetDataDir(), "school.db");
@@ -33,6 +43,77 @@ public static class ExamPaths
         Directory.CreateDirectory(GetDataDir());
         Directory.CreateDirectory(GetFilesDir());
         Directory.CreateDirectory(GetBackupsDir());
+    }
+
+    // ---------- مهاجرت خودکار از ProgramData به LocalAppData (ویندوز) ----------
+    // اگر دیتای قدیمی هست و مقصد خالی است، همه‌چیز (دیتابیس، کلید JWT، فایل‌های آزمون، پشبان‌ها) کپی می‌شود.
+    public static bool MigrateLegacyWindowsData()
+    {
+        if (!OperatingSystem.IsWindows()) return false;
+        if (!string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable(DataDirEnv)))
+            return false; // استقرار دستی — دست نمی‌زنیم
+
+        var legacy = GetLegacyWindowsDataDir();
+        if (!Directory.Exists(legacy)) return false;
+
+        var target = Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+            "SchoolExamSystem", "data");
+        if (File.Exists(Path.Combine(target, "school.db"))) return false; // قبلاً مهاجرت کرده
+
+        try
+        {
+            CopyDirectoryTree(legacy, target);
+            return true;
+        }
+        catch
+        {
+            // مهاجرت ناموفق → با مسیر قدیمی ادامه می‌دهیم (اگر قابل نوشتن باشد)
+            return false;
+        }
+    }
+
+    // کپی بازگشتی کل درخت یک پوشه — جدا از منطق مهاجرت تا تست‌پذیر باشد
+    public static void CopyDirectoryTree(string source, string target)
+    {
+        Directory.CreateDirectory(target);
+        foreach (var file in Directory.GetFiles(source, "*", SearchOption.AllDirectories))
+        {
+            var rel = Path.GetRelativePath(source, file);
+            var dest = Path.Combine(target, rel);
+            Directory.CreateDirectory(Path.GetDirectoryName(dest)!);
+            File.Copy(file, dest, overwrite: true);
+        }
+    }
+
+    // ---------- اطمینان از نوشتن‌پذیری مسیر داده (قبل از باز کردن دیتابیس) ----------
+    // ۱) مهاجرت از مسیر قدیمی ۲) ترمیم صفت ReadOnly دیتابیس ۳) probe نوشتن
+    public static void EnsureWritableDataDir()
+    {
+        MigrateLegacyWindowsData();
+        try
+        {
+            EnsureDirs();
+        }
+        catch (UnauthorizedAccessException ex) { throw new DataDirAccessDeniedException(GetDataDir(), ex); }
+        catch (IOException ex) { throw new DataDirAccessDeniedException(GetDataDir(), ex); }
+
+        var dbPath = GetDbPath();
+        if (OperatingSystem.IsWindows() && File.Exists(dbPath))
+        {
+            var attrs = File.GetAttributes(dbPath);
+            if ((attrs & FileAttributes.ReadOnly) != 0)
+                File.SetAttributes(dbPath, attrs & ~FileAttributes.ReadOnly); // ترمیم خودکار
+        }
+
+        try
+        {
+            var probe = Path.Combine(GetDataDir(), ".write-probe.tmp");
+            File.WriteAllText(probe, DateTime.UtcNow.ToString("O"));
+            File.Delete(probe);
+        }
+        catch (UnauthorizedAccessException ex) { throw new DataDirAccessDeniedException(GetDataDir(), ex); }
+        catch (IOException ex) { throw new DataDirAccessDeniedException(GetDataDir(), ex); }
     }
 }
 

@@ -33,6 +33,32 @@ public class ExamLockedException : Exception
     public ExamLockedException(string message) : base(message) { }
 }
 
+// خطای اختصاصی: مسیر داده قابل نوشتن نیست — پیام آن راهنمای گام‌به‌گام دارد
+public class DataDirAccessDeniedException : Exception
+{
+    public string DataDir { get; }
+    private readonly string _full;
+    public override string Message => _full;
+
+    public DataDirAccessDeniedException(string dataDir, Exception inner)
+        : base(BuildMessage(dataDir), inner)
+    {
+        DataDir = dataDir;
+        _full = BuildMessage(dataDir) + (inner?.Message ?? "");
+    }
+
+    private static string BuildMessage(string dataDir) =>
+        "مسیر دادهٔ برنامه قابل نوشتن نیست:\n" + dataDir + "\n" +
+        "این مشکل معمولاً وقتی پیش می‌آید که بار اول برنامه با دسترسی مدیریتی اجرا شده باشد یا آنتی‌ویروس پوشه را قفل کرده باشد.\n" +
+        "راه‌حل (یکی از این‌ها):\n" +
+        "۱) یک‌بار برنامه را با Run as administrator اجرا کنید و ببندید، سپس به‌صورت عادی اجرا کنید.\n" +
+        "۲) پوشهٔ بالا را در آنتی‌ویروس استثنا کنید.\n" +
+        "۳) روی پوشهٔ بالا راست‌کلیک → Properties → تیک ReadOnly را بردارید." ;
+}
+
+// کلید امضای JWT — یک‌بار در راه‌اندازی خوانده و Singleton تزریق می‌شود (تک‌منبعی بودن امضا/اعتبارسنجی)
+public record JwtSecret(string Value);
+
 public class NotFoundException : Exception
 {
     public NotFoundException(string message) : base(message) { }

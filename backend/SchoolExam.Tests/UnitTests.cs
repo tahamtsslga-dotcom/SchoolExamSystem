@@ -35,7 +35,7 @@ public class ExamSessionEngineUnitTests : IDisposable
         services.AddLogging();
         _sp = services.BuildServiceProvider();
 
-        var settings = new SettingsService(_db, Microsoft.Extensions.Logging.Abstractions.NullLogger<SettingsService>.Instance);
+        var settings = new SettingsService(_db, Microsoft.Extensions.Logging.Abstractions.NullLogger<SettingsService>.Instance, new JwtSecret(Convert.ToBase64String(new byte[64])));
         var hubCtx = _sp.GetRequiredService<IHubContext<ExamHub>>();
         _engine = new ExamSessionEngine(_db, hubCtx, settings,
             Microsoft.Extensions.Logging.Abstractions.NullLogger<ExamSessionEngine>.Instance);
@@ -215,7 +215,7 @@ public class AuthServiceTests : IDisposable
         conn.Open();
         _db = new AppDbContext(new DbContextOptionsBuilder<AppDbContext>().UseSqlite(conn).Options);
         _db.Database.EnsureCreated();
-        var settings = new SettingsService(_db, Microsoft.Extensions.Logging.Abstractions.NullLogger<SettingsService>.Instance);
+        var settings = new SettingsService(_db, Microsoft.Extensions.Logging.Abstractions.NullLogger<SettingsService>.Instance, new JwtSecret(Convert.ToBase64String(new byte[64])));
         _auth = new AuthService(_db, settings, Microsoft.Extensions.Logging.Abstractions.NullLogger<AuthService>.Instance);
     }
 

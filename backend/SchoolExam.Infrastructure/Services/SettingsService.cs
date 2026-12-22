@@ -13,12 +13,13 @@ public class SettingsService : ISettingsService
     private readonly ILogger<SettingsService> _log;
     private readonly string _jwtSecret;
 
-    public SettingsService(AppDbContext db, ILogger<SettingsService> log)
+    public SettingsService(AppDbContext db, ILogger<SettingsService> log, JwtSecret jwtSecret)
     {
         _db = db;
         _log = log;
-        // کلید JWT در زمان راه‌اندازی سرور به‌صورت همگام تضمین می‌شود
-        _jwtSecret = Persistence.DbInitializer.EnsureJwtSecretSync();
+        // v1.1.1: کلید JWT یک‌بار در راه‌اندازی خوانده و Singleton تزریق می‌شود —
+        // خواندن فایل در هر درخواست باعث ناهماهنگی با کلید اعتبارسنجی می‌شد
+        _jwtSecret = jwtSecret.Value;
     }
 
     public Task<string> GetOrCreateJwtSecretAsync() => Task.FromResult(_jwtSecret);

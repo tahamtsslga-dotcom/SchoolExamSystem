@@ -24,7 +24,11 @@ public class ServerStartup
     public void ConfigureServices(IServiceCollection services)
     {
         // تضمین وجود کلید JWT و پوشه‌ها قبل از ساخت سرویس‌ها
+        // v1.1.1: مهاجرت از ProgramData به LocalAppData + اطمینان از نوشتن‌پذیری
+        // (قبل از هر نوشتن — همگام، تا خطا با پیام راهنما بالا بیاید)
+        ExamPaths.EnsureWritableDataDir();
         var secret = DbInitializer.EnsureJwtSecretSync();
+        services.AddSingleton(new JwtSecret(secret));
 
         var cs = $"Data Source={ExamPaths.GetDbPath()};Cache=Shared";
         services.AddDbContext<AppDbContext>(o => o.UseSqlite(cs));
