@@ -8,12 +8,15 @@ public class SettingsFirewallTests
     private static SettingsViewModel MakeVm() => new(ApiClient.Create("http://127.0.0.1:1"));
 
     [Fact]
-    public async Task CheckFirewall_OnNonWindows_ShowsOkStatus()
+    public async Task CheckFirewall_ReflectsPlatformRuleState()
     {
+        // هم روی لینوکس (قاعده فرضی فعال) و هم روی ویندوز CI (بدون قاعده) با سرویس هم‌نظر است
+        var expected = FirewallService.RuleExists();
         var vm = MakeVm();
         await vm.CheckFirewallCommand.ExecuteAsync(null);
-        Assert.True(vm.FirewallOk);
-        Assert.Contains("فعال است", vm.FirewallStatus);
+        Assert.Equal(expected, vm.FirewallOk);
+        Assert.False(string.IsNullOrWhiteSpace(vm.FirewallStatus));
+        Assert.Equal(expected, vm.FirewallStatus.Contains("فعال است"));
     }
 
     [Fact]

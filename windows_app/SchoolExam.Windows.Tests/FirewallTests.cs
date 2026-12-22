@@ -34,7 +34,8 @@ public class FirewallTests
     [Fact]
     public async Task EnsureRule_OnNonWindows_ReturnsAlreadyOk()
     {
-        // لینوکس/CI — سرویس غیرویندوز را «درست» فرض می‌کند
+        // فقط روی غیرویندوز معنا دارد؛ روی ویندوز واقعی (CI) netsh و UAC اجرا نمی‌شود
+        if (System.Runtime.InteropServices.RuntimeInformation.IsOSPlatform(System.Runtime.InteropServices.OSPlatform.Windows)) return;
         var result = await FirewallService.EnsureRuleAsync();
         Assert.Equal(FirewallFixResult.AlreadyOk, result);
     }
