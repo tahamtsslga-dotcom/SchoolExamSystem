@@ -35,7 +35,7 @@ public partial class App : Application
             PageKey.Monitor => new MonitorViewModel(api, Shell),
             PageKey.Reports => new ReportsViewModel(api, SaveFile),
             PageKey.Grades => new GradesViewModel(api),
-            PageKey.Settings => new SettingsViewModel(api),
+            PageKey.Settings => new SettingsViewModel(api, CopyToClipboard),
             PageKey.Backup => new BackupViewModel(api),
             _ => throw new ArgumentOutOfRangeException(nameof(key))
         });

@@ -234,6 +234,36 @@ public class AuthServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task Login_TeacherAccountViaStudentRole_ShowsRoleSpecificMessage()
+    {
+        // حساب معلم — همان سناریوی واقعی: معلم در پنل ساخته می‌شود و روی گوشی امتحان می‌شود
+        _db.Users.Add(new SchoolExam.Core.Domain.User
+        {
+            Username = "teacher01",
+            FullName = "استاد آزمون",
+            PasswordHash = BCrypt.Net.BCrypt.HashPassword("secret123"),
+            Role = UserRole.Teacher
+        });
+        await _db.SaveChangesAsync();
+
+        var ex = await Assert.ThrowsAsync<SchoolExam.Core.Interfaces.ForbiddenException>(
+            () => _auth.LoginAsync("teacher01", "secret123", UserRole.Student));
+        Assert.Contains("معلم", ex.Message);
+        Assert.Contains("ثبت‌نام", ex.Message);
+        Assert.DoesNotContain("نام کاربری یا رمز عبور اشتباه است", ex.Message);
+    }
+
+    [Fact]
+    public async Task Login_StudentAccountViaTeacherRole_ShowsRoleSpecificMessage()
+    {
+        await _auth.RegisterStudentAsync("علی محمدی", "ali02", "secret123");
+        var ex = await Assert.ThrowsAsync<SchoolExam.Core.Interfaces.ForbiddenException>(
+            () => _auth.LoginAsync("ali02", "secret123", UserRole.Teacher));
+        Assert.Contains("دانش‌آموز", ex.Message);
+        Assert.DoesNotContain("نام کاربری یا رمز عبور اشتباه است", ex.Message);
+    }
+
+    [Fact]
     public async Task Login_WrongPassword_Throws()
     {
         await _auth.RegisterStudentAsync("علی محمدی", "ali02", "secret123");

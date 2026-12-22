@@ -66,29 +66,64 @@ public class SettingsService : ISettingsService
     }
 }
 
-// تشخیص IP محلی برای نمایش در پنل — دانش‌آموزان باید به همین آدرس وصل شوند
+// تشخیص IP محلی برای نمایش در پنل — دانش‌آموزان باید به همین آدرس وصل شوند.
+// v1.1.2: آداپتورهای مجازی (WSL/Hyper-V/Docker/VPN/...) حذف و آداپتور دارای
+// Gateway ترجیح داده می‌شود؛ انتخاب قبلی بر اساس مرتب‌سازی رشته‌ای گاهی IP
+// غیرقابل‌دسترس (مثل vEthernet) نمایش می‌داد و گوشی تایم‌اوت می‌گرفت.
 public static class ServerIpDetector
 {
+    private static readonly System.Text.RegularExpressions.Regex VirtualAdapterPattern =
+        new("WSL|vEthernet|Hyper-V|VirtualBox|VMware|Docker|Loopback|TAP|TUN|VPN|Virtual|PangP|EasyTether",
+            System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.Compiled);
+
     public static string GetPrimaryLanIp()
     {
         try
         {
-            var candidates = System.Net.NetworkInformation.NetworkInterface.GetAllNetworkInterfaces()
-                .Where(n => n.OperationalStatus == OperationalStatus.Up
-                         && n.NetworkInterfaceType != NetworkInterfaceType.Loopback
-                         && n.NetworkInterfaceType != NetworkInterfaceType.Tunnel)
-                .SelectMany(n => n.GetIPProperties().UnicastAddresses)
-                .Select(a => a.Address)
-                .Where(a => a.AddressFamily == System.Net.Sockets.AddressFamily.InterNetwork)
-                .Select(a => a.ToString())
-                .Where(ip => ip.StartsWith("192.168.") || ip.StartsWith("10.") || ip.StartsWith("172."))
-                .OrderBy(ip => ip)
-                .ToList();
-            return candidates.FirstOrDefault() ?? "127.0.0.1";
+            var candidates = new List<(string Ip, string Adapter, bool HasGateway)>();
+            foreach (var n in System.Net.NetworkInformation.NetworkInterface.GetAllNetworkInterfaces())
+            {
+                if (n.OperationalStatus != OperationalStatus.Up) continue;
+                if (n.NetworkInterfaceType == NetworkInterfaceType.Loopback
+                    || n.NetworkInterfaceType == NetworkInterfaceType.Tunnel) continue;
+                var desc = n.Name + " " + n.Description;
+                if (VirtualAdapterPattern.IsMatch(desc)) continue;
+                var props = n.GetIPProperties();
+                var hasGateway = props.GatewayAddresses.Count > 0;
+                foreach (var a in props.UnicastAddresses)
+                    if (a.Address.AddressFamily == System.Net.Sockets.AddressFamily.InterNetwork)
+                        candidates.Add((a.Address.ToString(), desc, hasGateway));
+            }
+            return PickBestLanIp(candidates);
         }
         catch
         {
             return "127.0.0.1";
         }
+    }
+
+    // انتخاب بهترین IP از فهرست کاندیدها — خالص و تست‌پذیر
+    // اولویت: دارای Gateway > پیشوند خانگی (192.168 > 10 > 172.16-31) > عددی کوچکتر
+    public static string PickBestLanIp(IEnumerable<(string Ip, string Adapter, bool HasGateway)> candidates)
+    {
+        bool IsPrivate(string ip) =>
+            ip.StartsWith("192.168.") || ip.StartsWith("10.")
+            || (ip.StartsWith("172.") && int.TryParse(ip.Split('.')[1], out var o) && o >= 16 && o <= 31);
+
+        static int[] Octets(string ip) => ip.Split('.').Select(int.Parse).ToArray();
+
+        var best = candidates
+            .Where(c => IsPrivate(c.Ip) && !c.Ip.StartsWith("169.254."))
+            .OrderByDescending(c => c.HasGateway ? 1 : 0)
+            .ThenByDescending(c => c.Ip.StartsWith("192.168.") ? 3 : c.Ip.StartsWith("10.") ? 2 : 1)
+            .ThenBy(c => Octets(c.Ip), System.Collections.Generic.Comparer<int[]>.Create((a, b) =>
+            {
+                for (var i = 0; i < Math.Min(a.Length, b.Length); i++)
+                    if (a[i] != b[i]) return a[i].CompareTo(b[i]);
+                return a.Length.CompareTo(b.Length);
+            }))
+            .Select(c => c.Ip)
+            .FirstOrDefault();
+        return best ?? "127.0.0.1";
     }
 }

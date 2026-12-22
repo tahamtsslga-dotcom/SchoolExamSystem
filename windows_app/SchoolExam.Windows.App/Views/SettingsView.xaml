@@ -34,13 +34,24 @@
             <Border Style="{StaticResource Card}">
                 <StackPanel>
                     <TextBlock Text="آدرس اتصال گوشی‌ها" Style="{StaticResource SectionTitle}" />
-                    <TextBlock Text="این آدرس را به دانش‌آموزان بدهید (اپ موبایل → صفحه ورود → آدرس سرور):"
+                    <TextBlock Text="این آدرس را در اپ موبایل وارد کنید (صفحه ورود → آدرس سرور). اگر پورت را ننویسید خودکار ۵۰۰۰ می‌شود:"
                                Style="{StaticResource MutedText}" TextWrapping="Wrap" />
-                    <Border Background="{DynamicResource InputBgBrush}" CornerRadius="8" Padding="12" Margin="0,10">
-                        <TextBlock Text="{Binding ClientAddress}" FontSize="18" FontWeight="Bold"
-                                   Foreground="{DynamicResource AccentBrush}" />
-                    </Border>
-                    <TextBlock Text="گوشی‌ها باید به همان Wi-Fi/LAN کامپیوتر سرور متصل باشند. فایروال ویندوز باید پورت ۵۰۰۰ را روی شبکه خصوصی اجازه دهد."
+                    <Grid Margin="0,10">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <Border Background="{DynamicResource InputBgBrush}" CornerRadius="8" Padding="12" Grid.Column="0">
+                            <TextBlock Text="{Binding ClientAddress}" FontSize="18" FontWeight="Bold"
+                                       Foreground="{DynamicResource AccentBrush}" />
+                        </Border>
+                        <Button Content="کپی آدرس" Command="{Binding CopyAddressCommand}" Grid.Column="1"
+                                MinWidth="100" Margin="8,0,0,0" VerticalAlignment="Stretch" />
+                    </Grid>
+                    <TextBlock Text="{Binding FirewallStatus}" Style="{StaticResource MutedText}" TextWrapping="Wrap" Margin="0,4" />
+                    <Button Content="رفع مشکل فایروال (اجازهٔ پورت ۵۰۰۰ برای گوشی‌ها)" Command="{Binding FixFirewallCommand}"
+                            HorizontalAlignment="Right" MinWidth="260" Margin="0,4" />
+                    <TextBlock Text="گوشی‌ها باید به همان Wi-Fi/LAN کامپیوتر سرور متصل باشند؛ اینترنت موبایل (دیتا) به آدرس محلی وصل نمی‌شود.&#x0a;حساب معلم فقط از پنل ویندوز وارد می‌شود — دانش‌آموزان روی گوشی با «ثبت‌نام» حساب می‌سازند."
                                Style="{StaticResource MutedText}" TextWrapping="Wrap" />
                 </StackPanel>
             </Border>

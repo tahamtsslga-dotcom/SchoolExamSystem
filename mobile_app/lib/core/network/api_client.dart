@@ -32,12 +32,27 @@ class ApiClient {
 
   String? get token => _token;
 
-  ApiException _err(DioException e) {
+  ApiException _err(DioException e) => mapDioError(e);
+
+  // v1.1.2: استاتیک و عمومی — تست‌پذیر بدون اتصال واقعی
+  static ApiException mapDioError(DioException e) {
     final code = e.response?.statusCode;
-    String msg = 'خطای شبکه — سرور در دسترس نیست.';
     final body = e.response?.data;
-    if (body is Map && body['message'] != null) msg = body['message'].toString();
-    else if (e.type == DioExceptionType.connectionTimeout || e.type == DioExceptionType.receiveTimeout) msg = 'زمان اتصال به سرور به پایان رسید.';
+    // پیام صریح سرور (مثلاً رمز اشتباه) اولویت دارد
+    if (body is Map && body['message'] != null) return ApiException(body['message'].toString(), code);
+
+    // v1.1.2: تایم‌اوت یعنی درخواست رفت ولی پاسخی نرسید — معمولاً فایروال ویندوز
+    String msg;
+    if (e.type == DioExceptionType.connectionTimeout || e.type == DioExceptionType.receiveTimeout) {
+      msg = 'پاسخی از سرور نرسید (زمان اتصال به پایان رسید).\n'
+          'معمولاً فایروال ویندوز درخواست گوشی را می‌بندد: در پنل ویندوز ← تب تنظیمات ← دکمهٔ «رفع مشکل فایروال» را بزنید.\n'
+          'همچنین گوشی و کامپیوتر باید روی یک Wi-Fi باشند (اینترنت موبایل کار نمی‌کند).';
+    } else if (e.type == DioExceptionType.connectionError) {
+      msg = 'اتصال به سرور برقرار نشد. آدرس را بررسی کنید — مثال: http://192.168.1.10:5000\n'
+          'در پنل ویندوز ← تب تنظیمات، آدرس درست و دکمهٔ رفع مشکل فایروال را می‌بینید.';
+    } else {
+      msg = 'خطای شبکه — سرور در دسترس نیست.';
+    }
     return ApiException(msg, code);
   }
 

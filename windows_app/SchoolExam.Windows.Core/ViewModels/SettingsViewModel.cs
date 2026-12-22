@@ -16,11 +16,19 @@ public partial class SettingsViewModel : ObservableObject
     [ObservableProperty] private string _heartbeatTimeoutText = "15";
     [ObservableProperty] private string _message = "";
     [ObservableProperty] private bool _busy;
+    [ObservableProperty] private string _firewallStatus = "";
+    [ObservableProperty] private bool _firewallOk = true;
+
+    private readonly Action<string>? _copyToClipboard;
 
     // آدرس اتصال گوشی‌ها — مستقیماً از تنظیمات سرور خوانده می‌شود
     public string ClientAddress => $"http://{ServerIp}:{Port}";
 
-    public SettingsViewModel(ApiClient api) => _api = api;
+    public SettingsViewModel(ApiClient api, Action<string>? copyToClipboard = null)
+    {
+        _api = api;
+        _copyToClipboard = copyToClipboard;
+    }
 
     public async Task LoadAsync()
     {
@@ -34,6 +42,51 @@ public partial class SettingsViewModel : ObservableObject
             OnPropertyChanged(nameof(ClientAddress));
         }
         catch (Exception ex) { Message = "خطا: " + ex.Message; }
+        await CheckFirewallAsync();
+    }
+
+    // v1.1.2: وضعیت قاعدهٔ فایروال — رایج‌ترین علت تایم‌اوت گوشی
+    [RelayCommand]
+    private Task CheckFirewallAsync()
+    {
+        var ok = FirewallService.RuleExists();
+        FirewallOk = ok;
+        FirewallStatus = ok
+            ? "فایروال: قاعدهٔ دسترسی موبایل فعال است ✓"
+            : "فایروال: قاعدهٔ پورت ۵۰۰۰ یافت نشد — گوشی‌ها «زمان اتصال به پایان رسید» می‌گیرند. دکمهٔ «رفع مشکل فایروال» را بزنید.";
+        return Task.CompletedTask;
+    }
+
+    [RelayCommand]
+    private async Task FixFirewallAsync()
+    {
+        Busy = true;
+        try
+        {
+            var r = await FirewallService.EnsureRuleAsync();
+            FirewallOk = r is FirewallFixResult.AlreadyOk or FirewallFixResult.Added or FirewallFixResult.AddedElevated;
+            FirewallStatus = r switch
+            {
+                FirewallFixResult.AlreadyOk => "فایروال از قبل درست بود ✓",
+                FirewallFixResult.Added => "قاعدهٔ فایروال اضافه شد — از گوشی دوباره وارد شوید ✓",
+                FirewallFixResult.AddedElevated => "قاعدهٔ فایروال (با اجازهٔ UAC) اضافه شد — از گوشی دوباره وارد شوید ✓",
+                FirewallFixResult.UnknownVerifyManually => "دستور اجرا شد؛ وضعیت فایروال را دوباره بررسی کنید",
+                _ => "تغییر فایروال انجام نشد (لغو پنجرهٔ UAC). یک‌بار برنامه را با Run as administrator اجرا کنید و دوباره تلاش کنید."
+            };
+        }
+        catch (Exception ex) { FirewallStatus = "خطا در تغییر فایروال: " + ex.Message; }
+        finally { Busy = false; }
+    }
+
+    [RelayCommand]
+    private void CopyAddress()
+    {
+        try
+        {
+            _copyToClipboard?.Invoke(ClientAddress);
+            Message = "آدرس کپی شد: " + ClientAddress;
+        }
+        catch { /* کلیپ‌بورد گاهی قفل است */ }
     }
 
     [RelayCommand]

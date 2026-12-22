@@ -25,12 +25,22 @@ public class AuthService : IAuthService
 
     public async Task<AuthResponse> LoginAsync(string username, string password, UserRole role)
     {
-        var user = await _db.Users.FirstOrDefaultAsync(u => u.Username == username && u.Role == role && u.IsActive);
+        var user = await _db.Users.FirstOrDefaultAsync(u => u.Username == username && u.IsActive);
         // رمز نامعتبر یا کاربر ناموجود — پیام یکسان برای جلوگیری از افشای وجود حساب
         if (user == null || !BCrypt.Net.BCrypt.Verify(password, user.PasswordHash))
         {
             _log.LogWarning("ورود ناموفق برای {Username}", username);
             throw new ForbiddenException("نام کاربری یا رمز عبور اشتباه است.");
+        }
+
+        // v1.1.2: حساب وجود دارد و رمز درست است ولی نقش با مسیر ورود نمی‌خواند —
+        // پیام گمراه‌کنندهٔ «رمز اشتباه» نباید داده شود؛ راهنمای درست نشان می‌دهیم
+        if (user.Role != role)
+        {
+            _log.LogWarning("عدم تطابق نقش برای {Username}: حساب {Actual}، ورود از {Requested}", username, user.Role, role);
+            throw new ForbiddenException(user.Role == UserRole.Teacher
+                ? "این حساب معلم است و فقط از پنل ویندوز وارد می‌شود. روی گوشی، حساب دانش‌آموز را با «ثبت‌نام» بسازید."
+                : "این حساب دانش‌آموز است و با برنامهٔ گوشی وارد می‌شود، نه پنل ویندوز.");
         }
 
         user.LastSeenAtUtc = DateTime.UtcNow;

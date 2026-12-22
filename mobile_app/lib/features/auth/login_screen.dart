@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/network/api_client.dart';
+import '../../core/network/server_address.dart';
 import '../../core/network/server_clock.dart';
 import '../../core/services/signalr_service.dart';
 import '../home/home_screen.dart';
@@ -42,8 +43,12 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       _error = '';
     });
     try {
-      var serverUrl = _serverCtl.text.trim();
-      if (!serverUrl.startsWith('http')) serverUrl = 'http://$serverUrl';
+      // v1.1.2: نرمال‌سازی آدرس — افزودن خودکار http:// و پورت ۵۰۰۰
+      final serverUrl = normalizeServerAddress(_serverCtl.text);
+      if (serverUrl.isEmpty) {
+        setState(() => _error = 'آدرس سرور را وارد کنید — مثال: http://192.168.1.10:5000');
+        return;
+      }
 
       final tokens = ref.read(tokenStoreProvider);
       final api = ApiClient.create(serverUrl);
