@@ -2,6 +2,7 @@
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
     <!-- فونت فارسی سامانه -->
+    <BooleanToVisibilityConverter x:Key="BoolToVis" />
     <FontFamily x:Key="AppFont">pack://application:,,,/Assets/Fonts/Vazirmatn-Regular.ttf#Vazirmatn</FontFamily>
 
     <Style x:Key="BaseText" TargetType="TextBlock">

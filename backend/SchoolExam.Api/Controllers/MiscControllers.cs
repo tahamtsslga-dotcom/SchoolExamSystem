@@ -126,6 +126,17 @@ public class SettingsController : ControllerBase
         await _settings.UpdateServerSettingsAsync(req);
         return NoContent();
     }
+
+    // v1.2.0: تنظیمات تونل ابری — توکن هرگز کامل از API برنمی‌گردد
+    [HttpGet("tunnel")]
+    public async Task<ActionResult<TunnelSettingsDto>> GetTunnel() => Ok(await _settings.GetTunnelSettingsAsync());
+
+    [HttpPut("tunnel")]
+    public async Task<ActionResult<TunnelSettingsDto>> UpdateTunnel([FromBody] UpdateTunnelSettingsRequest req)
+    {
+        await _settings.UpdateTunnelSettingsAsync(req);
+        return Ok(await _settings.GetTunnelSettingsAsync());
+    }
 }
 
 [ApiController]

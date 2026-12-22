@@ -57,6 +57,38 @@ public class SettingsService : ISettingsService
         _log.LogInformation("تنظیمات سرور به‌روزرسانی شد");
     }
 
+    // ===== v1.2.0: تونل ابری =====
+    public async Task<TunnelSettingsDto> GetTunnelSettingsAsync()
+    {
+        var token = await GetStrAsync("tunnel_token", "");
+        var host = await GetStrAsync("tunnel_host", "");
+        var auto = await GetIntAsync("tunnel_autostart", 0);
+        return new TunnelSettingsDto(!string.IsNullOrWhiteSpace(token), MaskToken(token), host, auto == 1);
+    }
+
+    public async Task UpdateTunnelSettingsAsync(UpdateTunnelSettingsRequest req)
+    {
+        if (req.Token != null) await UpsertAsync("tunnel_token", req.Token.Trim());
+        if (req.PublicHost != null) await UpsertAsync("tunnel_host", req.PublicHost.Trim());
+        if (req.AutoStart != null) await UpsertAsync("tunnel_autostart", req.AutoStart.Value ? "1" : "0");
+        _log.LogInformation("تنظیمات تونل ابری به‌روزرسانی شد");
+    }
+
+    public async Task<string?> GetRawTunnelTokenAsync()
+    {
+        var t = await GetStrAsync("tunnel_token", "");
+        return string.IsNullOrWhiteSpace(t) ? null : t;
+    }
+
+    public static string MaskToken(string t)
+        => string.IsNullOrWhiteSpace(t) ? "" : t.Length <= 10 ? "…" : $"{t[..5]}…{t[^4..]}";
+
+    private async Task<string> GetStrAsync(string key, string def)
+    {
+        var s = await _db.Settings.FirstOrDefaultAsync(x => x.Key == key);
+        return s?.Value ?? def;
+    }
+
     private async Task UpsertAsync(string key, string value)
     {
         var s = await _db.Settings.FirstOrDefaultAsync(x => x.Key == key);

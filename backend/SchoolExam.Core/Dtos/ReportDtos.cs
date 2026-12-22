@@ -22,6 +22,10 @@ public record FileUploadResponse(Guid FileId, string FileName, long Size, string
 public record ServerSettingsDto(string ServerIp, int Port, int ClockAnomalyThresholdSeconds, int HeartbeatTimeoutSeconds);
 public record UpdateServerSettingsRequest(int? ClockAnomalyThresholdSeconds, int? HeartbeatTimeoutSeconds);
 
+// v1.2.0: تونل ابری — توکن فقط ماسک‌شده برمی‌گردد
+public record TunnelSettingsDto(bool HasToken, string TokenMasked, string PublicHost, bool AutoStart);
+public record UpdateTunnelSettingsRequest(string? Token, string? PublicHost, bool? AutoStart);
+
 // ===== داشبورد =====
 public record DashboardDto(int ClassCount, int StudentCount, int TeacherCount, int ExamCount,
     int ActiveExams, int ExamsToday, int SessionsToday, List<RecentExamDto> RecentExams);

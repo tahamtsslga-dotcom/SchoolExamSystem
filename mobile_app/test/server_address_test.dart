@@ -23,6 +23,13 @@ void main() {
     test('خالی', () {
       expect(normalizeServerAddress('   '), '');
     });
+    test('https تونل ابری — بدون پورت', () {
+      expect(normalizeServerAddress('https://exam.myschool.ir'), 'https://exam.myschool.ir');
+      expect(normalizeServerAddress('exam.myschool.ir'), 'http://exam.myschool.ir:5000');
+    });
+    test('https با مسیر و اسلش', () {
+      expect(normalizeServerAddress('https://exam.myschool.ir/'), 'https://exam.myschool.ir');
+    });
   });
 
   group('mapDioError', () {

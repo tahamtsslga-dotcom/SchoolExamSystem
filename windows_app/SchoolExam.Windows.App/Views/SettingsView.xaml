@@ -58,6 +58,45 @@
 
             <Border Style="{StaticResource Card}">
                 <StackPanel>
+                    <TextBlock Text="دسترسی از راه دور — خارج از وای‌فای مدرسه (تونل Cloudflare)" Style="{StaticResource SectionTitle}" />
+                    <TextBlock TextWrapping="Wrap" Style="{StaticResource MutedText}"
+                               Text="اگر دانش‌آموزی به Wi-Fi مدرسه وصل نیست، با تونل ابری هم می‌تواند وارد شود. یک‌بار در سایت Cloudflare (Zero Trust ← Networks ← Tunnels ← Create tunnel) تونل بسازید؛ در مرحلهٔ Public hostname یک دامنه/زیردامنه بسازید و سرویس را روی http://localhost:5000 بگذارید؛ سپس توکن (token) را کپی و اینجا بچسبانید و «ذخیره» بزنید. پس از «شروع تونل»، دانش‌آموز با آدرس https پایین از هر جای دنیا (حتی اینترنت موبایل) وارد می‌شود." />
+                    <Grid Margin="0,10">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="170" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Grid.Row="0" Grid.Column="0" Text="دامنهٔ عمومی (hostname)" VerticalAlignment="Center" />
+                        <TextBox Grid.Row="0" Grid.Column="1" Text="{Binding TunnelHostBox, UpdateSourceTrigger=PropertyChanged}" Margin="0,4" />
+                        <TextBlock Grid.Row="1" Grid.Column="0" Text="توکن تونل" VerticalAlignment="Center" />
+                        <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding TunnelTokenBox, UpdateSourceTrigger=PropertyChanged}" Margin="0,4" />
+                        <CheckBox Grid.Row="2" Grid.Column="1" Content="شروع خودکار تونل هنگام باز شدن پنل" IsChecked="{Binding TunnelAutoStart}" Margin="0,8" />
+                    </Grid>
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                        <Button Content="ذخیرهٔ تنظیمات تونل" Command="{Binding SaveTunnelCommand}" MinWidth="150" Margin="0,0,8,0" />
+                        <Button Content="شروع تونل" Command="{Binding StartTunnelCommand}" MinWidth="110" Margin="0,0,8,0" />
+                        <Button Content="توقف تونل" Command="{Binding StopTunnelCommand}" MinWidth="90" Margin="0,0,8,0" />
+                        <Button Content="کپی آدرس عمومی" Command="{Binding CopyRemoteAddressCommand}" MinWidth="120" />
+                    </StackPanel>
+                    <TextBlock Text="{Binding TunnelStatus}" Style="{StaticResource MutedText}" TextWrapping="Wrap" Margin="0,8,0,0" />
+                    <TextBlock Text="{Binding TunnelTokenInfo}" Style="{StaticResource MutedText}" TextWrapping="Wrap" />
+                    <Border Background="{DynamicResource InputBgBrush}" CornerRadius="8" Padding="12" Margin="0,8"
+                            Visibility="{Binding HasRemoteAddress, Converter={StaticResource BoolToVis}}">
+                        <TextBlock Text="{Binding RemoteAddress}" FontSize="18" FontWeight="Bold"
+                                   Foreground="{DynamicResource AccentBrush}" />
+                    </Border>
+                    <TextBlock TextWrapping="Wrap" Style="{StaticResource MutedText}"
+                               Text="نکتهٔ امنیتی: روی آدرس عمومی، ثبت‌نام دانش‌آموز برای هر کسی باز است؛ رمز کلاس‌ها را قوی انتخاب کنید و حساب معلم را از پنل کنترل کنید. تونل فقط تا وقتی پنل باز است فعال می‌ماند." />
+                </StackPanel>
+            </Border>
+
+            <Border Style="{StaticResource Card}">
+                <StackPanel>
                     <TextBlock Text="امنیت" Style="{StaticResource SectionTitle}" />
                     <TextBlock TextWrapping="Wrap" Style="{StaticResource MutedText}"
                                Text="• تشخیص دستکاری ساعت دستگاه قطعی نیست؛ ناهنجاری‌ها فقط گزارش می‌شوند.&#x0a;• ترافیک شبکه در حالت LAN بدون رمزنگاری HTTPS است؛ برای محیط‌های حساس، استقرار با HTTPS داخلی توصیه می‌شود.&#x0a;• از رمز پیش‌فرض admin استفاده نکنید و فوراً آن را تغییر دهید." />

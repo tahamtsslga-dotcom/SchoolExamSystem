@@ -182,6 +182,14 @@ public class ApiClient
         await SendAsync<object>(() => _http.PutAsJsonAsync("api/settings",
             new { clockAnomalyThresholdSeconds = clockThreshold, heartbeatTimeoutSeconds = heartbeatTimeout }, Json));
 
+    // v1.2.0: تونل ابری — توکن جدید فقط در PUT می‌رود و پاسخ ماسک‌شده است
+    public async Task<TunnelSettingsDto> GetTunnelSettingsAsync() =>
+        await SendAsync<TunnelSettingsDto>(() => _http.GetAsync("api/settings/tunnel"));
+
+    public async Task<TunnelSettingsDto> UpdateTunnelSettingsAsync(string? token, string? publicHost, bool? autoStart) =>
+        await SendAsync<TunnelSettingsDto>(() => _http.PutAsJsonAsync("api/settings/tunnel",
+            new { token, publicHost, autoStart }, Json));
+
     public async Task<(string Name, long Size)> CreateBackupAsync()
     {
         var r = await SendAsync<JsonElement>(() => _http.PostAsync("api/backup", null));

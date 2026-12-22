@@ -1,5 +1,6 @@
 using System.IO;
 using System.Windows;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Panel.Core;
 using Panel.Core.ViewModels;
@@ -11,6 +12,9 @@ namespace SchoolExam.App;
 public partial class App : Application
 {
     private IHost? _serverHost;
+
+    // v1.2.0: تونل ابری — چرخهٔ حیات هم‌گام با پنل؛ با بستن پنل تونل هم بسته می‌شود
+    public static TunnelService Tunnel { get; private set; } = null!;
 
     public static MainViewModel Shell { get; private set; } = null!;
     public static bool IsDarkTheme { get; private set; }
@@ -24,6 +28,14 @@ public partial class App : Application
 
         // ۲) کلاینت پنل به همان سرور وصل می‌شود (مسیر یکسان با موبایل)
         var api = ApiClient.Create("http://127.0.0.1:5000");
+
+        // v1.2.0: تونل ابری — توکن خام از تنظیمات درون‌فرآیندی سرور خوانده می‌شود
+        Tunnel = new TunnelService(async () =>
+        {
+            using var scope = _serverHost!.Services.CreateScope();
+            var settings = scope.ServiceProvider.GetRequiredService<SchoolExam.Core.Interfaces.ISettingsService>();
+            return await settings.GetRawTunnelTokenAsync();
+        });
         var hub = new MonitorHubService();
 
         Shell = new MainViewModel(api, hub, key => key switch
@@ -35,7 +47,7 @@ public partial class App : Application
             PageKey.Monitor => new MonitorViewModel(api, Shell),
             PageKey.Reports => new ReportsViewModel(api, SaveFile),
             PageKey.Grades => new GradesViewModel(api),
-            PageKey.Settings => new SettingsViewModel(api, CopyToClipboard),
+            PageKey.Settings => new SettingsViewModel(api, CopyToClipboard, Tunnel),
             PageKey.Backup => new BackupViewModel(api),
             _ => throw new ArgumentOutOfRangeException(nameof(key))
         });
@@ -43,6 +55,31 @@ public partial class App : Application
         var window = new MainWindow();
         MainWindow = window;
         window.Show();
+
+        // v1.2.0: اگر تونل قبلاً تنظیم شده، خودکار شروع شود
+        _ = AutoStartTunnelAsync();
+    }
+
+    private async Task AutoStartTunnelAsync()
+    {
+        try
+        {
+            using var scope = _serverHost!.Services.CreateScope();
+            var settings = scope.ServiceProvider.GetRequiredService<SchoolExam.Core.Interfaces.ISettingsService>();
+            SchoolExam.Core.Dtos.TunnelSettingsDto t = default!;
+            // صبر تا آماده شدن دیتابیس (مهاجرت در Start)
+            for (var i = 0; i < 60; i++)
+            {
+                try { t = await settings.GetTunnelSettingsAsync(); break; }
+                catch { await Task.Delay(500); }
+            }
+            if (t is { AutoStart: true, HasToken: true })
+            {
+                await Tunnel.EnsureDownloadedAsync();
+                await Tunnel.StartSavedAsync();
+            }
+        }
+        catch { /* تونل اختیاری است — نباید راه‌اندازی پنل را بشکند */ }
     }
 
     private static async Task<bool> ConfirmAsync(string title, string message)
@@ -111,6 +148,7 @@ public partial class App : Application
 
     protected override void OnExit(ExitEventArgs e)
     {
+        try { Tunnel?.Stop(); } catch { }
         try { _serverHost?.StopAsync(TimeSpan.FromSeconds(3)).Wait(TimeSpan.FromSeconds(5)); } catch { }
         base.OnExit(e);
     }

@@ -5,6 +5,7 @@ String normalizeServerAddress(String raw) {
   if (s.isEmpty) return s;
   s = s.replaceAll(RegExp(r'\s+'), '');
   final lower = s.toLowerCase();
+  final isHttps = lower.startsWith('https://');
   if (!lower.startsWith('http://') && !lower.startsWith('https://')) s = 'http://$s';
   while (s.endsWith('/')) {
     s = s.substring(0, s.length - 1);
@@ -15,6 +16,7 @@ String normalizeServerAddress(String raw) {
   final hostPart = slash == -1 ? authority : authority.substring(0, slash);
   final colon = hostPart.indexOf(':');
   final hasPort = colon > 0 && colon < hostPart.length - 1;
-  if (!hasPort) s = '$s:5000';
+  // v1.2.0: آدرس https (تونل Cloudflare) پورت ۴۴۳ خودش را دارد — 5000 اضافه نمی‌شود
+  if (!hasPort && !isHttps) s = '$s:5000';
   return s;
 }

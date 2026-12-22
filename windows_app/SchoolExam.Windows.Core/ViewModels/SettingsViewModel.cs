@@ -19,15 +19,39 @@ public partial class SettingsViewModel : ObservableObject
     [ObservableProperty] private string _firewallStatus = "";
     [ObservableProperty] private bool _firewallOk = true;
 
+    // v1.2.0: تونل ابری
+    [ObservableProperty] private string _tunnelHostBox = "";
+    [ObservableProperty] private string _tunnelTokenBox = "";
+    [ObservableProperty] private string _tunnelTokenInfo = "";
+    [ObservableProperty] private bool _tunnelAutoStart;
+    [ObservableProperty] private string _tunnelStatus = "";
+    [ObservableProperty] private bool _tunnelBusy;
+
+    public string RemoteAddress => string.IsNullOrWhiteSpace(TunnelHostBox)
+        ? "" : $"https://{TunnelHostBox.Trim()}";
+    public bool HasRemoteAddress => !string.IsNullOrWhiteSpace(RemoteAddress);
+    partial void OnTunnelHostBoxChanged(string value)
+    {
+        OnPropertyChanged(nameof(RemoteAddress));
+        OnPropertyChanged(nameof(HasRemoteAddress));
+    }
+
     private readonly Action<string>? _copyToClipboard;
+    private readonly TunnelService? _tunnel;
 
     // آدرس اتصال گوشی‌ها — مستقیماً از تنظیمات سرور خوانده می‌شود
     public string ClientAddress => $"http://{ServerIp}:{Port}";
 
-    public SettingsViewModel(ApiClient api, Action<string>? copyToClipboard = null)
+    public SettingsViewModel(ApiClient api, Action<string>? copyToClipboard = null, TunnelService? tunnel = null)
     {
         _api = api;
         _copyToClipboard = copyToClipboard;
+        _tunnel = tunnel;
+        if (_tunnel != null)
+        {
+            _tunnel.StatusChanged += () => TunnelStatus = _tunnel.StatusText;
+            TunnelStatus = _tunnel.StatusText;
+        }
     }
 
     public async Task LoadAsync()
@@ -43,6 +67,72 @@ public partial class SettingsViewModel : ObservableObject
         }
         catch (Exception ex) { Message = "خطا: " + ex.Message; }
         await CheckFirewallAsync();
+        await LoadTunnelAsync();
+    }
+
+    // v1.2.0: بارگذاری تنظیمات تونل (توکن ماسک‌شده)
+    private async Task LoadTunnelAsync()
+    {
+        try
+        {
+            var t = await _api.GetTunnelSettingsAsync();
+            TunnelHostBox = t.PublicHost;
+            TunnelAutoStart = t.AutoStart;
+            TunnelTokenInfo = t.HasToken ? $"توکن ذخیره‌شده: {t.TokenMasked}" : "توکن ذخیره نشده — از داشبورد Cloudflare کپی کنید";
+        }
+        catch { TunnelTokenInfo = "تنظیمات تونل خوانده نشد"; }
+        OnPropertyChanged(nameof(RemoteAddress));
+        OnPropertyChanged(nameof(HasRemoteAddress));
+    }
+
+    [RelayCommand]
+    private async Task SaveTunnelAsync()
+    {
+        TunnelBusy = true;
+        try
+        {
+            var t = await _api.UpdateTunnelSettingsAsync(
+                string.IsNullOrWhiteSpace(TunnelTokenBox) ? null : TunnelTokenBox.Trim(),
+                string.IsNullOrWhiteSpace(TunnelHostBox) ? null : TunnelHostBox.Trim(),
+                TunnelAutoStart);
+            TunnelTokenInfo = t.HasToken ? $"توکن ذخیره‌شده: {t.TokenMasked}" : "توکن ذخیره نشده";
+            TunnelTokenBox = "";
+            Message = "تنظیمات تونل ذخیره شد.";
+            OnPropertyChanged(nameof(RemoteAddress));
+            OnPropertyChanged(nameof(HasRemoteAddress));
+        }
+        catch (Exception ex) { Message = "خطا در ذخیرهٔ تونل: " + ex.Message; }
+        finally { TunnelBusy = false; }
+    }
+
+    [RelayCommand]
+    private async Task StartTunnelAsync()
+    {
+        if (_tunnel == null) { TunnelStatus = "سرویس تونل در دسترس نیست"; return; }
+        TunnelBusy = true;
+        try
+        {
+            await _tunnel.EnsureDownloadedAsync();
+            await _tunnel.StartSavedAsync();
+            TunnelStatus = _tunnel.StatusText;
+        }
+        catch (Exception ex) { TunnelStatus = "خطا: " + ex.Message; }
+        finally { TunnelBusy = false; }
+    }
+
+    [RelayCommand]
+    private void StopTunnel()
+    {
+        _tunnel?.Stop();
+        TunnelStatus = _tunnel?.StatusText ?? "خاموش";
+    }
+
+    [RelayCommand]
+    private void CopyRemoteAddress()
+    {
+        if (string.IsNullOrEmpty(RemoteAddress)) return;
+        try { _copyToClipboard?.Invoke(RemoteAddress); Message = "آدرس عمومی کپی شد: " + RemoteAddress; }
+        catch { /* کلیپ‌بورد گاهی قفل است */ }
     }
 
     // v1.1.2: وضعیت قاعدهٔ فایروال — رایج‌ترین علت تایم‌اوت گوشی

@@ -104,6 +104,12 @@ public interface ISettingsService
     Task<int> GetHeartbeatTimeoutAsync();
     Task<ServerSettingsDto> GetServerSettingsAsync();
     Task UpdateServerSettingsAsync(UpdateServerSettingsRequest req);
+
+    // v1.2.0: تونل ابری — اتصال دانش‌آموز از خارج از شبکهٔ مدرسه
+    Task<TunnelSettingsDto> GetTunnelSettingsAsync();
+    Task UpdateTunnelSettingsAsync(UpdateTunnelSettingsRequest req);
+    // توکن خام فقط برای پروسهٔ خود سرور (راه‌اندازی cloudflared) — هرگز از API بیرون نمی‌رود
+    Task<string?> GetRawTunnelTokenAsync();
     Task<string> GetOrCreateJwtSecretAsync();
 }
 
