@@ -94,7 +94,14 @@ public class TunnelService : IDisposable
         // توکن فقط در محیط پروسه — نه در آرگومان‌ها که در Task Manager دیده می‌شوند
         psi.EnvironmentVariables["TUNNEL_TOKEN"] = token.Trim();
 
-        _proc = Process.Start(psi);
+        try { _proc = Process.Start(psi); }
+        catch (Exception ex)
+        {
+            // فایل cloudflared در دسترس نیست یا اجرا مسدود شد — خطا به وضعیت، نه پرتاب
+            StatusText = "اجرای cloudflared ناموفق بود: " + ex.Message;
+            StatusChanged?.Invoke();
+            return;
+        }
         StatusText = "در حال اتصال…";
         _pumpCts = new CancellationTokenSource();
         var ct = _pumpCts.Token;

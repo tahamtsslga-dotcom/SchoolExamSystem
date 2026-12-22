@@ -55,7 +55,10 @@ public class TunnelServiceTests
         await svc.StartSavedAsync();
         Assert.True(providerCalled);
         Assert.False(svc.IsRunning);
-        Assert.Contains("ویندوز", svc.StatusText);
+        // پیام وضعیت بسته به پلتفرم: غیرویندوز «فقط روی ویندوز»، ویندوز بدون فایل cloudflared خطای اجرا
+        if (!System.Runtime.InteropServices.RuntimeInformation.IsOSPlatform(System.Runtime.InteropServices.OSPlatform.Windows))
+            Assert.Contains("ویندوز", svc.StatusText);
+        Assert.False(string.IsNullOrWhiteSpace(svc.StatusText));
     }
 
     [Fact]
