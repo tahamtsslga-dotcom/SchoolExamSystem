@@ -1,13 +1,16 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/network/api_client.dart';
-import '../../core/network/server_address.dart';
+import '../../core/network/app_config.dart';
 import '../../core/network/server_clock.dart';
+import '../../core/network/server_address.dart';
 import '../../core/services/signalr_service.dart';
 import '../home/home_screen.dart';
 import '../../core/providers.dart';
 
-// ===== ورود / ثبت‌نام دانش‌آموز =====
+// ===== ورود دانش‌آموز =====
+// v1.3.0: ثبت‌نام خودکار حذف شد — حساب را معلم می‌سازد و اطلاعات ورود را می‌دهد.
+// فیلد آدرس از صفحهٔ ورود حذف شد؛ دامنهٔ مدرسه یک‌بار در «⚙ مدرسه» تنظیم می‌شود.
 class LoginScreen extends ConsumerStatefulWidget {
   const LoginScreen({super.key});
 
@@ -18,48 +21,84 @@ class LoginScreen extends ConsumerStatefulWidget {
 class _LoginScreenState extends ConsumerState<LoginScreen> {
   final _userCtl = TextEditingController();
   final _passCtl = TextEditingController();
-  final _nameCtl = TextEditingController();
-  final _serverCtl = TextEditingController(text: 'http://192.168.1.10:5000');
-  bool _isRegister = false;
   bool _busy = false;
   String _error = '';
+  String _schoolHost = ''; // آدرس کامل نرمال‌شده (https://…)
 
   @override
   void initState() {
     super.initState();
-    _loadSavedServer();
+    _loadSchool();
   }
 
-  Future<void> _loadSavedServer() async {
+  Future<void> _loadSchool() async {
     final saved = await ref.read(tokenStoreProvider).serverUrl();
     if (saved != null && saved.isNotEmpty && mounted) {
-      setState(() => _serverCtl.text = saved);
+      setState(() => _schoolHost = saved);
+      return;
+    }
+    if (kDefaultSchoolHost.isNotEmpty && mounted) {
+      setState(() => _schoolHost = normalizeServerAddress(kDefaultSchoolHost));
+      return;
+    }
+    // بار اول — یک‌بار دامنهٔ مدرسه را می‌پرسد
+    if (mounted) await _showSchoolSetup();
+  }
+
+  Future<void> _showSchoolSetup() async {
+    final ctl = TextEditingController(text: _schoolHost);
+    final host = await showDialog<String>(
+      context: context,
+      barrierDismissible: _schoolHost.isNotEmpty,
+      builder: (ctx) => AlertDialog(
+        title: const Text('دامنهٔ مدرسه'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Text('مثال: exam.myschool.ir — از معلم بپرسید. بدون http و بدون پورت.'),
+            const SizedBox(height: 12),
+            TextField(
+              controller: ctl,
+              keyboardType: TextInputType.url,
+              decoration: const InputDecoration(hintText: 'exam.myschool.ir'),
+            ),
+          ],
+        ),
+        actions: [
+          if (_schoolHost.isNotEmpty)
+            TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('انصراف')),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, ctl.text.trim()),
+            child: const Text('ذخیره'),
+          ),
+        ],
+      ),
+    );
+    if (host != null && host.trim().isNotEmpty && mounted) {
+      final normalized = normalizeServerAddress(host);
+      await ref.read(tokenStoreProvider).saveServerUrl(normalized);
+      setState(() => _schoolHost = normalized);
     }
   }
 
   Future<void> _submit() async {
+    if (_schoolHost.isEmpty) {
+      setState(() => _error = 'اول دامنهٔ مدرسه را وارد کنید (دکمهٔ «⚙ مدرسه»).');
+      await _showSchoolSetup();
+      if (_schoolHost.isEmpty && mounted) return;
+      setState(() => _error = '');
+    }
     setState(() {
       _busy = true;
       _error = '';
     });
     try {
-      // v1.1.2: نرمال‌سازی آدرس — افزودن خودکار http:// و پورت ۵۰۰۰
-      final serverUrl = normalizeServerAddress(_serverCtl.text);
-      if (serverUrl.isEmpty) {
-        setState(() => _error = 'آدرس سرور را وارد کنید — مثال: http://192.168.1.10:5000');
-        return;
-      }
-
       final tokens = ref.read(tokenStoreProvider);
-      final api = ApiClient.create(serverUrl);
+      final api = ApiClient.create(_schoolHost);
 
-      if (_isRegister) {
-        await api.register(_nameCtl.text.trim(), _userCtl.text.trim(), _passCtl.text);
-        // پس از ثبت‌نام، ورود خودکار
-      }
       final user = await api.login(_userCtl.text.trim(), _passCtl.text);
 
-      await tokens.save(token: api.token!, serverUrl: serverUrl, fullName: user.fullName, username: user.username);
+      await tokens.save(token: api.token!, serverUrl: _schoolHost, fullName: user.fullName, username: user.username);
 
       final services = AppServices(
         api: api,
@@ -82,7 +121,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     } on ApiException catch (e) {
       setState(() => _error = e.message);
     } catch (_) {
-      setState(() => _error = 'اتصال به سرور برقرار نشد. آدرس و اتصال Wi-Fi را بررسی کنید.');
+      setState(() => _error = 'اتصال به سرور برقرار نشد. دامنهٔ مدرسه و اینترنت گوشی را بررسی کنید.');
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -110,24 +149,17 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                     style: theme.textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.bold),
                   ),
                   Text(
-                    _isRegister ? 'ساخت حساب دانش‌آموز' : 'ورود دانش‌آموز',
+                    'ورود دانش‌آموز',
                     textAlign: TextAlign.center,
                     style: theme.textTheme.bodyLarge?.copyWith(color: theme.colorScheme.onSurfaceVariant),
                   ),
-                  const SizedBox(height: 24),
-                  if (_isRegister) ...[
-                    TextField(
-                      controller: _nameCtl,
-                      decoration: const InputDecoration(hintText: 'نام و نام خانوادگی', prefixIcon: Icon(Icons.person_outline)),
-                    ),
-                    const SizedBox(height: 10),
-                  ],
-                  TextField(
-                    controller: _serverCtl,
-                    keyboardType: TextInputType.url,
-                    decoration: const InputDecoration(hintText: 'آدرس سرور مدرسه', prefixIcon: Icon(Icons.lan_outlined)),
+                  const SizedBox(height: 8),
+                  Text(
+                    'حساب شما را معلم می‌سازد — اگر حساب ندارید از معلم بخواهید.',
+                    textAlign: TextAlign.center,
+                    style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
                   ),
-                  const SizedBox(height: 10),
+                  const SizedBox(height: 24),
                   TextField(
                     controller: _userCtl,
                     keyboardType: TextInputType.text,
@@ -148,11 +180,14 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                     onPressed: _busy ? null : _submit,
                     child: _busy
                         ? const SizedBox(height: 22, width: 22, child: CircularProgressIndicator(strokeWidth: 2))
-                        : Text(_isRegister ? 'ثبت‌نام' : 'ورود'),
+                        : const Text('ورود'),
                   ),
                   TextButton(
-                    onPressed: _busy ? null : () => setState(() => _isRegister = !_isRegister),
-                    child: Text(_isRegister ? 'حساب دارید؟ ورود' : 'حساب ندارید؟ ثبت‌نام'),
+                    onPressed: _busy ? null : _showSchoolSetup,
+                    child: Text(
+                      _schoolHost.isEmpty ? '⚙ مدرسه — تنظیم دامنه' : '⚙ مدرسه: $_schoolHost',
+                      style: theme.textTheme.bodySmall,
+                    ),
                   ),
                 ],
               ),

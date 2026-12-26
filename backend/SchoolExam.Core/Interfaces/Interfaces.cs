@@ -9,6 +9,8 @@ public interface IAuthService
     Task<AuthResponse> LoginAsync(string username, string password, UserRole role);
     Task<UserDto> RegisterStudentAsync(string fullName, string username, string password);
     Task<UserDto> CreateTeacherAsync(string fullName, string username, string password);
+    // v1.3.0: مدیریت دانش‌آموزان توسط معلم — جای ثبت‌نام باز
+    Task ResetStudentPasswordAsync(Guid studentId, string newPassword);
     Task ChangePasswordAsync(Guid userId, string currentPassword, string newPassword);
 }
 

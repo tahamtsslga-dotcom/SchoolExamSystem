@@ -20,6 +20,10 @@
         <DataTemplate DataType="{x:Type vm:TeachersViewModel}">
             <views:TeachersView />
         </DataTemplate>
+
+        <DataTemplate DataType="{x:Type vm:StudentsViewModel}">
+            <views:StudentsView />
+        </DataTemplate>
         <DataTemplate DataType="{x:Type vm:ExamsViewModel}">
             <views:ExamsView />
         </DataTemplate>

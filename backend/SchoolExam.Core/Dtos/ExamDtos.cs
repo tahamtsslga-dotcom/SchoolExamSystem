@@ -6,6 +6,9 @@ namespace SchoolExam.Core.Dtos;
 public record LoginRequest(string Username, string Password, UserRole Role);
 public record RegisterStudentRequest(string FullName, string Username, string Password);
 public record CreateTeacherRequest(string FullName, string Username, string Password);
+// v1.3.0: حساب دانش‌آموز فقط توسط معلم ساخته می‌شود — ثبت‌نام خودکار حذف شد
+public record CreateStudentRequest(string FullName, string Username, string Password);
+public record ResetStudentPasswordRequest(string NewPassword);
 public record ChangePasswordRequest(string CurrentPassword, string NewPassword);
 public record AuthResponse(string Token, DateTime ExpiresAtUtc, UserDto User);
 

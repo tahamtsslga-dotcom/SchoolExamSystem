@@ -36,7 +36,8 @@ public class SettingsService : ISettingsService
     public async Task<ServerSettingsDto> GetServerSettingsAsync()
     {
         return new ServerSettingsDto(
-            ServerIp: ServerIpDetector.GetPrimaryLanIp(),
+            // v1.3.0: سرور فقط localhost می‌شنود — IP شبکه نمایش داده نمی‌شود
+            ServerIp: "127.0.0.1",
             Port: await GetIntAsync("port", 5000),
             ClockAnomalyThresholdSeconds: await GetClockAnomalyThresholdAsync(),
             HeartbeatTimeoutSeconds: await GetHeartbeatTimeoutAsync());

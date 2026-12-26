@@ -69,3 +69,11 @@ New-NetFirewallRule -DisplayName "SchoolExamSystem 5000" -Direction Inbound -Pro
 ## ۷. اجرای بدون نصب (تک‌فایل)
 
 `SchoolExam-Windows-vX.Y.Z.exe` نسخه self-contained است — بدون نصب، فقط اجرا کنید. داده‌ها همان مسیر ProgramData را استفاده می‌کنند.
+
+
+## تغییر معماری از نسخهٔ 1.3.0
+
+- **سرور فقط روی `127.0.0.1:5000` می‌شنود** — از شبکهٔ داخلی و اینترنت مستقیم قابل دسترس نیست؛ تنها مسیر بیرونی، تونل ابری Cloudflare است.
+- قاعدهٔ فایروالی که برای پورت ۵۰۰۰ ساخته بودید دیگر لازم نیست؛ می‌توانید حذفش کنید: `netsh advfirewall firewall delete rule name="SchoolExamSystem"`
+- ساخت حساب دانش‌آموز فقط از پنل (تب «دانش‌آموزان») انجام می‌شود؛ endpoint باز ثبت‌نام (`api/auth/register`) حذف شده است.
+- اگر از قبل تونل را با `http://localhost:5000` تنظیم کرده‌اید، هیچ تغییری لازم نیست — همان کار می‌کند.

@@ -67,6 +67,18 @@ public class ApiClient
     public async Task<List<UserDto>> GetTeachersAsync() =>
         await SendAsync<List<UserDto>>(() => _http.GetAsync("api/auth/teachers"));
 
+    // v1.3.0: مدیریت دانش‌آموزان — حساب‌ها فقط معلم می‌سازد
+    public async Task<List<UserDto>> GetStudentsAsync() =>
+        await SendAsync<List<UserDto>>(() => _http.GetAsync("api/auth/students"));
+
+    public async Task<UserDto> CreateStudentAsync(string fullName, string username, string password) =>
+        await SendAsync<UserDto>(() => _http.PostAsJsonAsync("api/auth/students",
+            new { fullName, username, password }, Json));
+
+    public async Task ResetStudentPasswordAsync(Guid studentId, string newPassword) =>
+        await SendAsync<object>(() => _http.PostAsJsonAsync($"api/auth/students/{studentId}/reset-password",
+            new { newPassword }, Json));
+
     public async Task ChangePasswordAsync(string currentPassword, string newPassword) =>
         await SendAsync<object>(() => _http.PostAsJsonAsync("api/auth/change-password",
             new { currentPassword, newPassword }, Json));

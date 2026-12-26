@@ -79,15 +79,6 @@ class ApiClient {
     }
   }
 
-  Future<UserDto> register(String fullName, String username, String password) async {
-    try {
-      final r = await _dio.post('api/auth/register', data: {'fullName': fullName, 'username': username, 'password': password});
-      return UserDto.fromJson(r.data as Map<String, dynamic>);
-    } on DioException catch (e) {
-      throw _err(e);
-    }
-  }
-
   // ---------- کلاس‌ها ----------
   Future<List<ClassDto>> classes() async {
     try {

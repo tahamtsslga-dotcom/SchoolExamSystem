@@ -32,10 +32,7 @@ public class AuthController : ControllerBase
     public async Task<ActionResult<AuthResponse>> Login([FromBody] LoginRequest req) =>
         Ok(await _auth.LoginAsync(req.Username, req.Password, req.Role));
 
-    [HttpPost("register")]
-    [AllowAnonymous]
-    public async Task<ActionResult<UserDto>> Register([FromBody] RegisterStudentRequest req) =>
-        Ok(await _auth.RegisterStudentAsync(req.FullName, req.Username, req.Password));
+    // v1.3.0: ثبت‌نام باز حذف شد — حساب دانش‌آموز فقط معلم می‌سازد (api/auth/students)
 
     [HttpPost("teachers")]
     [Authorize(Roles = nameof(UserRole.Teacher))]
@@ -50,6 +47,30 @@ public class AuthController : ControllerBase
             .Where(u => u.Role == UserRole.Teacher && u.IsActive)
             .OrderBy(u => u.FullName).ToListAsync();
         return users.Select(UserDto.From).ToList();
+    }
+
+    // ===== v1.3.0: مدیریت دانش‌آموزان — فقط معلم =====
+    [HttpGet("students")]
+    [Authorize(Roles = nameof(UserRole.Teacher))]
+    public async Task<ActionResult<List<UserDto>>> GetStudents()
+    {
+        var users = await _users.Users
+            .Where(u => u.Role == UserRole.Student)
+            .OrderBy(u => u.FullName).ToListAsync();
+        return users.Select(UserDto.From).ToList();
+    }
+
+    [HttpPost("students")]
+    [Authorize(Roles = nameof(UserRole.Teacher))]
+    public async Task<ActionResult<UserDto>> CreateStudent([FromBody] CreateStudentRequest req) =>
+        Ok(await _auth.RegisterStudentAsync(req.FullName, req.Username, req.Password));
+
+    [HttpPost("students/{studentId:guid}/reset-password")]
+    [Authorize(Roles = nameof(UserRole.Teacher))]
+    public async Task<IActionResult> ResetStudentPassword(Guid studentId, [FromBody] ResetStudentPasswordRequest req)
+    {
+        await _auth.ResetStudentPasswordAsync(studentId, req.NewPassword);
+        return NoContent();
     }
 
     [HttpGet("me")]

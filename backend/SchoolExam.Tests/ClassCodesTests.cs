@@ -31,7 +31,12 @@ public class ClassCodesEndToEndTests
 
     private async Task<(string Token, HttpClient Client)> NewStudent(string username, string fullName)
     {
-        await _client.PostAsJsonAsync("/api/auth/register", new { fullName, username, password = "pass1234" });
+        // v1.3.0: حساب دانش‌آموز فقط توسط معلم ساخته می‌شود (ثبت‌نام باز حذف شد)
+        var teacherToken = await LoginTeacher();
+        var teacherClient = _factory.CreateClient();
+        teacherClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", teacherToken);
+        var created = await teacherClient.PostAsJsonAsync("/api/auth/students", new { fullName, username, password = "pass1234" });
+        Assert.True(created.IsSuccessStatusCode, await created.Content.ReadAsStringAsync());
         var resp = await _client.PostAsJsonAsync("/api/auth/login",
             new { username, password = "pass1234", role = (int)SchoolExam.Core.Domain.UserRole.Student });
         Assert.Equal(HttpStatusCode.OK, resp.StatusCode);

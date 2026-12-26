@@ -1,0 +1,44 @@
+<UserControl x:Class="SchoolExam.App.Views.StudentsView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Grid>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="380" />
+            <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
+
+        <Border Grid.Column="0" Style="{StaticResource Card}">
+            <StackPanel>
+                <TextBlock Text="ساخت حساب دانش‌آموز" Style="{StaticResource SectionTitle}" />
+                <TextBlock Text="از نسخهٔ 1.3.0 ثبت‌نام خودکار حذف شده است — حساب هر دانش‌آموز را معلم می‌سازد و نام کاربری و رمز را به او می‌دهد."
+                           Style="{StaticResource MutedText}" TextWrapping="Wrap" />
+                <TextBlock Text="نام و نام خانوادگی" Style="{StaticResource MutedText}" Margin="0,10,0,0" />
+                <TextBox Text="{Binding NewFullName}" Height="36" />
+                <TextBlock Text="نام کاربری (حروف/رقم/نقطه/زیرخط)" Style="{StaticResource MutedText}" Margin="0,8,0,0" />
+                <TextBox Text="{Binding NewUsername}" Height="36" />
+                <TextBlock Text="رمز عبور (حداقل ۶ کاراکتر)" Style="{StaticResource MutedText}" Margin="0,8,0,0" />
+                <TextBox Text="{Binding NewPassword}" Height="36" />
+                <Button Content="ایجاد حساب دانش‌آموز" Command="{Binding CreateCommand}" Height="38" Margin="0,10,4,0" />
+                <TextBlock Text="ریست رمز دانش‌آموز" Style="{StaticResource SectionTitle}" Margin="0,16,0,0" />
+                <TextBlock Text="رمز جدید برای دانش‌آموز انتخاب‌شده در فهرست" Style="{StaticResource MutedText}" TextWrapping="Wrap" />
+                <TextBox Text="{Binding ResetPassword}" Height="36" Margin="0,6,0,0" />
+                <Button Content="بازنشانی رمز" Command="{Binding ResetCommand}" Height="38" Margin="0,8,4,0" />
+                <TextBlock Text="{Binding Message}" Style="{StaticResource MutedText}" TextWrapping="Wrap" Margin="4,8,4,0" />
+            </StackPanel>
+        </Border>
+
+        <Border Grid.Column="1" Style="{StaticResource Card}">
+            <DockPanel>
+                <TextBlock DockPanel.Dock="Top" Text="فهرست دانش‌آموزان" Style="{StaticResource SectionTitle}" />
+                <Button DockPanel.Dock="Top" Content="به‌روزرسانی" Style="{StaticResource GhostButton}"
+                        HorizontalAlignment="Right" Width="120" Click="OnRefreshClick" />
+                <DataGrid ItemsSource="{Binding Students}" SelectedItem="{Binding SelectedStudent}" MinHeight="200">
+                    <DataGrid.Columns>
+                        <DataGridTextColumn Header="نام" Binding="{Binding FullName}" Width="*" />
+                        <DataGridTextColumn Header="نام کاربری" Binding="{Binding Username}" Width="180" />
+                    </DataGrid.Columns>
+                </DataGrid>
+            </DockPanel>
+        </Border>
+    </Grid>
+</UserControl>

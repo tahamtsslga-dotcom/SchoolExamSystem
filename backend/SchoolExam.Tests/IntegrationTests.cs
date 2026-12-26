@@ -56,9 +56,13 @@ public class EndToEndFlowTests
 
     private async Task<(string Token, string Username)> RegisterAndLoginStudent(string username)
     {
-        var resp = await _client.PostAsJsonAsync("/api/auth/register",
+        // v1.3.0: حساب دانش‌آموز فقط توسط معلم ساخته می‌شود (ثبت‌نام باز حذف شد)
+        var teacherToken = await LoginTeacher();
+        var teacherClient = _factory.CreateClient();
+        teacherClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", teacherToken);
+        var resp = await teacherClient.PostAsJsonAsync("/api/auth/students",
             new { fullName = "دانش‌آموز " + username, username, password = "pass1234" });
-        Assert.Equal(HttpStatusCode.OK, resp.StatusCode);
+        Assert.True(resp.IsSuccessStatusCode, await resp.Content.ReadAsStringAsync());
         resp = await _client.PostAsJsonAsync("/api/auth/login",
             new { username, password = "pass1234", role = (int)UserRole.Student });
         Assert.Equal(HttpStatusCode.OK, resp.StatusCode);

@@ -94,6 +94,22 @@ public class AuthService : IAuthService
         return UserDto.From(user);
     }
 
+    // v1.3.0: ریست رمز دانش‌آموز توسط معلم — فقط حساب‌های دانش‌آموزی
+    public async Task ResetStudentPasswordAsync(Guid studentId, string newPassword)
+    {
+        if (string.IsNullOrWhiteSpace(newPassword) || newPassword.Length < 6)
+            throw new ValidationException("رمز عبور باید حداقل ۶ کاراکتر باشد.");
+
+        var user = await _db.Users.FirstOrDefaultAsync(u => u.Id == studentId);
+        if (user == null || user.Role != UserRole.Student)
+            throw new ValidationException("دانش‌آموز یافت نشد.");
+
+        user.PasswordHash = BCrypt.Net.BCrypt.HashPassword(newPassword);
+        user.IsActive = true; // حساب غیرفعال با ریست رمز دوباره فعال می‌شود
+        await _db.SaveChangesAsync();
+        _log.LogInformation("رمز دانش‌آموز {Username} توسط معلم بازنشانی شد", user.Username);
+    }
+
     public async Task ChangePasswordAsync(Guid userId, string currentPassword, string newPassword)
     {
         var user = await _db.Users.FirstOrDefaultAsync(u => u.Id == userId)

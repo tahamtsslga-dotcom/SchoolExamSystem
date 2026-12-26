@@ -11,7 +11,7 @@ namespace Panel.Core.ViewModels;
 // ===== ناوبری اصلی پنل =====
 public enum PageKey
 {
-    Dashboard, Classes, Teachers, Exams, Monitor, Reports, Grades, Settings, Backup
+    Dashboard, Classes, Teachers, Students, Exams, Monitor, Reports, Grades, Settings, Backup
 }
 
 public partial class MainViewModel : ObservableObject
@@ -24,6 +24,7 @@ public partial class MainViewModel : ObservableObject
         new("داشبورد", PageKey.Dashboard, "▦"),
         new("کلاس‌ها", PageKey.Classes, "▧"),
         new("معلمان", PageKey.Teachers, "☖"),
+        new("دانش‌آموزان", PageKey.Students, "☰"),
         new("آزمون‌ها", PageKey.Exams, "✎"),
         new("نظارت زنده", PageKey.Monitor, "◉"),
         new("گزارش‌ها", PageKey.Reports, "☰"),
@@ -164,6 +165,69 @@ public partial class DashboardViewModel : ObservableObject
 }
 
 public record RecentExamRow(string Title, string ClassName, string Status, string CreatedAt);
+
+// ===== v1.3.0: دانش‌آموزان — ساخت حساب و ریست رمز فقط توسط معلم =====
+public partial class StudentsViewModel : ObservableObject
+{
+    private readonly ApiClient _api;
+
+    public ObservableCollection<UserDto> Students { get; } = new();
+    [ObservableProperty] private UserDto? _selectedStudent;
+    [ObservableProperty] private string _newFullName = "";
+    [ObservableProperty] private string _newUsername = "";
+    [ObservableProperty] private string _newPassword = "";
+    [ObservableProperty] private string _resetPassword = "";
+    [ObservableProperty] private string _message = "";
+    [ObservableProperty] private bool _busy;
+
+    public StudentsViewModel(ApiClient api) => _api = api;
+
+    public async Task LoadAsync()
+    {
+        try
+        {
+            Students.Clear();
+            SelectedStudent = null;
+            foreach (var s in await _api.GetStudentsAsync()) Students.Add(s);
+        }
+        catch (Exception ex) { Message = "خطا در دریافت دانش‌آموزان: " + ex.Message; }
+    }
+
+    [RelayCommand]
+    private async Task CreateAsync()
+    {
+        Message = "";
+        if (string.IsNullOrWhiteSpace(NewFullName) || string.IsNullOrWhiteSpace(NewUsername) || string.IsNullOrWhiteSpace(NewPassword))
+        { Message = "همه فیلدها الزامی است."; return; }
+        Busy = true;
+        try
+        {
+            await _api.CreateStudentAsync(NewFullName.Trim(), NewUsername.Trim().ToLowerInvariant(), NewPassword);
+            Message = $"حساب دانش‌آموز «{NewUsername.Trim()}» ساخته شد — نام کاربری و رمز را به دانش‌آموز بدهید.";
+            NewFullName = NewUsername = NewPassword = "";
+            await LoadAsync();
+        }
+        catch (Exception ex) { Message = ex.Message; }
+        finally { Busy = false; }
+    }
+
+    [RelayCommand]
+    private async Task ResetAsync()
+    {
+        Message = "";
+        if (SelectedStudent == null) { Message = "اول یک دانش‌آموز از فهرست انتخاب کنید."; return; }
+        if (string.IsNullOrWhiteSpace(ResetPassword)) { Message = "رمز جدید را وارد کنید."; return; }
+        Busy = true;
+        try
+        {
+            await _api.ResetStudentPasswordAsync(SelectedStudent.Id, ResetPassword);
+            Message = $"رمز «{SelectedStudent.Username}» بازنشانی شد.";
+            ResetPassword = "";
+        }
+        catch (Exception ex) { Message = ex.Message; }
+        finally { Busy = false; }
+    }
+}
 
 // ===== معلمان =====
 public partial class TeachersViewModel : ObservableObject

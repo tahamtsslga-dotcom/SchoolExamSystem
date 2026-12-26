@@ -4,31 +4,28 @@ import 'package:school_exam/core/network/server_address.dart';
 import 'package:school_exam/core/network/api_client.dart';
 
 void main() {
-  group('normalizeServerAddress', () {
-    test('بدون scheme و پورت', () {
-      expect(normalizeServerAddress('192.168.1.10'), 'http://192.168.1.10:5000');
+  group('normalizeServerAddress — v1.3.0 https-first', () {
+    test('دامنه بدون scheme → https (تونل ابری)', () {
+      expect(normalizeServerAddress('exam.myschool.ir'), 'https://exam.myschool.ir');
     });
-    test('با scheme بدون پورت', () {
+    test('https کامل — دست‌نخورده', () {
+      expect(normalizeServerAddress('https://exam.myschool.ir'), 'https://exam.myschool.ir');
+    });
+    test('https با اسلش و فاصله', () {
+      expect(normalizeServerAddress('  https://exam.myschool.ir/  '), 'https://exam.myschool.ir');
+    });
+    test('http صریح محلی قدیمی — پورت ۵۰۰۰ خودکار', () {
       expect(normalizeServerAddress('http://192.168.1.10'), 'http://192.168.1.10:5000');
-    });
-    test('کامل — دست‌نخورده', () {
       expect(normalizeServerAddress('http://192.168.1.10:5000'), 'http://192.168.1.10:5000');
     });
-    test('اسلش انتهایی و فاصله', () {
-      expect(normalizeServerAddress('  http://192.168.1.10:5000/  '), 'http://192.168.1.10:5000');
-    });
-    test('پورت سفارشی حفظ می‌شود', () {
+    test('پورت سفارشی http حفظ می‌شود', () {
       expect(normalizeServerAddress('http://192.168.1.10:8080'), 'http://192.168.1.10:8080');
+    });
+    test('https هرگز پورت ۵۰۰۰ نمی‌گیرد', () {
+      expect(normalizeServerAddress('https://exam.myschool.ir:8443'), 'https://exam.myschool.ir:8443');
     });
     test('خالی', () {
       expect(normalizeServerAddress('   '), '');
-    });
-    test('https تونل ابری — بدون پورت', () {
-      expect(normalizeServerAddress('https://exam.myschool.ir'), 'https://exam.myschool.ir');
-      expect(normalizeServerAddress('exam.myschool.ir'), 'http://exam.myschool.ir:5000');
-    });
-    test('https با مسیر و اسلش', () {
-      expect(normalizeServerAddress('https://exam.myschool.ir/'), 'https://exam.myschool.ir');
     });
   });
 

@@ -43,6 +43,7 @@ public partial class App : Application
             PageKey.Dashboard => new DashboardViewModel(api),
             PageKey.Classes => new ClassesViewModel(api, CopyToClipboard, SaveTextFile),
             PageKey.Teachers => new TeachersViewModel(api),
+            PageKey.Students => new StudentsViewModel(api),
             PageKey.Exams => new ExamsViewModel(api, ConfirmAsync, PickFile),
             PageKey.Monitor => new MonitorViewModel(api, Shell),
             PageKey.Reports => new ReportsViewModel(api, SaveFile),
@@ -119,7 +120,8 @@ public partial class App : Application
     {
         try
         {
-            _serverHost = ServerHostFactory.CreateHost(urls: "http://0.0.0.0:5000");
+            // v1.3.0: سرور فقط روی localhost می‌شنود — دسترسی بیرونی فقط از راه تونل ابری
+            _serverHost = ServerHostFactory.CreateHost(urls: "http://127.0.0.1:5000");
             _ = System.Threading.Tasks.Task.Run(() =>
             {
                 try { _serverHost.Start(); }
