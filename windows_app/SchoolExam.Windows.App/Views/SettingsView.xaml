@@ -35,7 +35,7 @@
                 <StackPanel>
                     <TextBlock Text="دسترسی از راه دور — خارج از وای‌فای مدرسه (تونل Cloudflare)" Style="{StaticResource SectionTitle}" />
                     <TextBlock TextWrapping="Wrap" Style="{StaticResource MutedText}"
-                               Text="از نسخهٔ 1.3.0 همهٔ گوشی‌ها (داخل و بیرون مدرسه) از همین تونل وصل می‌شوند — سرور فقط روی خود کامپیوتر می‌شنود. یک‌بار در سایت Cloudflare (Zero Trust ← Networks ← Tunnels ← Create tunnel) تونل بسازید؛ در مرحلهٔ Public hostname یک دامنه/زیردامنه بسازید و سرویس را روی http://localhost:5000 بگذارید؛ سپس توکن (token) را کپی و اینجا بچسبانید و «ذخیره» بزنید. پس از «شروع تونل»، دانش‌آموز با آدرس https پایین از هر جای دنیا (حتی اینترنت موبایل) وارد می‌شود." />
+                               Text="از نسخهٔ 1.3.0 همهٔ گوشی‌ها (داخل و بیرون مدرسه) از همین تونل وصل می‌شوند — سرور فقط روی خود کامپیوتر می‌شنود و پنل خودش cloudflared را دانلود می‌کند. یک‌بار در سایت Cloudflare تونل بسازید (داشبورد جدید: Networking ← Tunnels ← Create a tunnel؛ داشبورد قدیمی: Zero Trust ← Networks ← Tunnels). برای انتشار، در تب Routes گزینهٔ Add route ← Published application را بزنید (UI قدیمی: Public hostname)، زیردامنه را روی دامنهٔ اضافه‌شده به حساب بسازید و سرویس را روی http://localhost:5000 بگذارید؛ سپس توکن را از فرمان نصب کانکتور کپی کنید (بخش بعد از --token که با eyJ شروع می‌شود) و اینجا بچسبانید و «ذخیره» بزنید. پس از «شروع تونل»، دانش‌آموز با آدرس https پایین از هر جای دنیا وارد می‌شود." />
                     <Grid Margin="0,10">
                         <Grid.RowDefinitions>
                             <RowDefinition Height="Auto" />
